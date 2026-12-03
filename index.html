@@ -104,8 +104,12 @@ main{display:grid;gap:20px;padding-block:12px 40px}
 .chip{font-size:.8rem;padding:3px 10px;border-radius:999px;background:var(--panel);border:1px solid var(--rule);color:var(--ink)}
 
 /* projects */
-.projects{display:grid;grid-template-columns:repeat(2,1fr);gap:16px;margin-top:28px}
-@media (max-width:860px){.projects{grid-template-columns:1fr}}
+/* Desktop: 2 wide cards in the first row, then 3 per row (6-column grid). */
+.projects{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:16px;margin-top:28px}
+.projects>.proj{grid-column:span 2}
+.projects>.proj:nth-child(-n+2){grid-column:span 3}
+@media (max-width:1000px){.projects{grid-template-columns:repeat(2,minmax(0,1fr))}.projects>.proj,.projects>.proj:nth-child(-n+2){grid-column:auto}}
+@media (max-width:640px){.projects{grid-template-columns:1fr}}
 .proj{background:var(--panel-2);border:1px solid var(--rule);border-radius:18px;padding:22px;display:grid;gap:14px;align-content:start;transition:border-color .2s,transform .2s}
 .proj:hover{border-color:var(--accent)}
 @media (prefers-reduced-motion:no-preference){.proj:hover{transform:translateY(-2px)}}
@@ -124,6 +128,7 @@ main{display:grid;gap:20px;padding-block:12px 40px}
 .tag{font-family:var(--mono);font-size:.72rem;padding:2px 8px;border-radius:6px;background:var(--panel);border:1px solid var(--rule);color:var(--muted)}
 .proj-link{font-family:var(--display);font-weight:700;font-size:.9rem;text-decoration:none;justify-self:start}
 .proj-link.none{color:var(--muted)}
+.proj.featured{border-color:color-mix(in srgb,var(--accent) 35%,var(--rule))}
 
 /* matrix */
 .approach{display:grid;grid-template-columns:1fr 1fr;gap:36px;margin-top:28px}
@@ -259,6 +264,20 @@ footer .wrap{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
     <h2 class="sec-title">Selected case studies</h2>
     <p class="sec-lede">Together, they cover backend systems, distributed architecture and modern AI, from event-driven microservices to RAG and multi-agent workflows.</p>
     <div class="projects">
+      <article class="proj featured">
+        <div class="proj-top"><span class="when">Public services · Multilingual RAG</span></div>
+        <h3>Yojana Sahayak</h3>
+        <p class="one">A multilingual assistant that explains Indian government schemes from official documents, with page-level citations.</p>
+        <p class="desc">Citizens ask in Hindi, Tamil, Bengali, English or Hinglish, typed or by voice, and get an answer in their own language, grounded in 29 real government documents. Intent routing, hybrid retrieval with a multilingual reranker, and answer checks for citations and exact numbers. When the documents don't say, it refuses instead of guessing.</p>
+        <div class="tags">
+          <span class="tag">Python</span><span class="tag">FastAPI</span><span class="tag">Claude API</span>
+          <span class="tag">Qdrant</span><span class="tag">bge-m3</span><span class="tag">BM25 + RRF</span>
+          <span class="tag">bge-reranker</span><span class="tag">Redis</span><span class="tag">Langfuse</span>
+          <span class="tag">Prometheus · Grafana</span><span class="tag">Streamlit</span><span class="tag">Docker</span>
+        </div>
+        <a class="proj-link" href="yojana-sahayak.html">View case study →</a>
+      </article>
+
       <article class="proj">
         <div class="proj-top"><span class="when">Payments</span></div>
         <h3>Agentic Payment Failure Triage</h3>

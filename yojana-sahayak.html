@@ -1,0 +1,412 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Yojana Sahayak · Multilingual Government Schemes RAG · Pallavi Sharma</title>
+<meta name="description" content="Case study: a production-grade multilingual RAG assistant for Indian government schemes. Architecture, design decisions and production-readiness checklist.">
+<style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font-family:system-ui,sans-serif;font-size:14px}img{max-width:100%}[hidden]{display:none!important}</style>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;700;800&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* Same design system as the portfolio: pale sky ground, white panels, sky for markers, sunflower for highlights. */
+:root{
+  --bg:#EDF6FC; --panel:#FFFFFF; --panel-2:#F4F9FD; --ink:#0E2233; --muted:#52687A; --rule:#D5E6F2;
+  --accent:#0A74B3; --accent-ink:#FFFFFF; --accent-soft:#DDF1FC;
+  --sky:#3DB5EE; --sky-ink:#0B1D2B;
+  --gold:#FFC83D; --gold-ink:#1F1A06; --amber:#8A6100; --amber-soft:#FFF3CC;
+  --shadow:0 1px 2px rgba(14,34,51,.04),0 8px 24px rgba(14,34,51,.07);
+  --display:"Manrope","Segoe UI",system-ui,sans-serif;
+  --body:"Inter","Segoe UI",system-ui,sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#08131D; --panel:#0F1E2B; --panel-2:#142636; --ink:#E5F1F9; --muted:#93A9BA; --rule:#213547;
+  --accent:#6CCBF5; --accent-ink:#08131D; --accent-soft:#133147;
+  --sky:#4FC0F2; --sky-ink:#08131D;
+  --gold:#FFD45C; --gold-ink:#1F1A06; --amber:#FFD45C; --amber-soft:#3A3112;
+  --shadow:0 1px 2px rgba(0,0,0,.3),0 8px 24px rgba(0,0,0,.28); color-scheme:dark}}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:84px}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:16px;line-height:1.65}
+a{color:var(--accent)}
+a:focus-visible,button:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius:8px}
+h1,h2,h3,h4{font-family:var(--display);line-height:1.15;text-wrap:balance;margin:0;letter-spacing:-.015em}
+p{margin:0}
+.wrap{max-width:1120px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+
+/* nav */
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--bg)}
+.navbar{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.navbar .wrap{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-block:12px}
+.logo{display:flex;align-items:center;gap:8px;font-family:var(--display);font-weight:800;color:var(--ink);text-decoration:none;white-space:nowrap}
+.logo i{width:8px;height:8px;border-radius:50%;background:var(--gold)}
+.pills{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;min-width:0}
+.pills::-webkit-scrollbar{display:none}
+.pills a{font-size:.88rem;font-weight:500;color:var(--muted);text-decoration:none;padding:7px 14px;border-radius:999px;white-space:nowrap;transition:background .2s,color .2s}
+.pills a:hover{color:var(--ink)}
+.pills a.active{background:var(--ink);color:var(--bg)}
+.nav-cta{font-family:var(--display);font-weight:700;font-size:.9rem;background:var(--gold);color:var(--gold-ink);text-decoration:none;padding:9px 16px;border-radius:999px;white-space:nowrap}
+@media (max-width:720px){.logo span{display:none}}
+
+/* panels */
+main{display:grid;gap:20px;padding-block:12px 40px}
+.panel{background:var(--panel);border:1px solid var(--rule);border-radius:24px;box-shadow:var(--shadow);padding:clamp(22px,4vw,44px);min-width:0}
+main>*{min-width:0} /* grid items: let wide tables scroll inside their box instead of stretching the page */
+.eyebrow{display:flex;align-items:center;gap:10px;font-family:var(--mono);font-size:.72rem;letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}
+.eyebrow::before{content:"";width:22px;height:3px;background:var(--gold);border-radius:2px}
+.sec-title{font-size:clamp(1.6rem,3.2vw,2.15rem);font-weight:800;margin-top:12px}
+.sec-lede{color:var(--muted);margin-top:10px;max-width:46em}
+
+/* hero */
+.hero{position:relative;overflow:hidden}
+.hero::after{content:"";position:absolute;top:0;left:0;right:0;height:3px;background:linear-gradient(90deg,var(--sky),var(--sky) 55%,var(--gold))}
+.hero h1{font-size:clamp(2.1rem,5vw,3.2rem);font-weight:800;margin-top:12px}
+.hero h1 em{font-style:normal;color:var(--accent)}
+.hero .tagline{color:var(--muted);font-size:1.08rem;margin-top:14px;max-width:46em}
+.facts{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
+.facts span{font-size:.84rem;padding:5px 12px;border-radius:999px;background:var(--panel-2);border:1px solid var(--rule);color:var(--muted)}
+.facts span.on{color:var(--amber);background:var(--amber-soft);border-color:transparent}
+.metrics{display:grid;grid-template-columns:repeat(6,1fr);gap:10px;margin-top:26px}
+@media (max-width:960px){.metrics{grid-template-columns:repeat(3,1fr)}}
+@media (max-width:520px){.metrics{grid-template-columns:repeat(2,1fr)}}
+.metric{background:var(--panel-2);border:1px solid var(--rule);border-radius:14px;padding:12px 14px}
+.metric b{display:block;font-family:var(--display);font-size:1.45rem;font-weight:800;font-variant-numeric:tabular-nums;line-height:1.2;color:var(--accent)}
+.metric span{font-size:.78rem;color:var(--muted);line-height:1.3;display:block;margin-top:2px}
+.note{font-size:.82rem;color:var(--muted);margin-top:12px}
+
+/* two-column text */
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:28px;margin-top:24px}
+@media (max-width:860px){.cols{grid-template-columns:1fr}}
+.box{background:var(--panel-2);border:1px solid var(--rule);border-radius:18px;padding:22px;display:grid;gap:10px;align-content:start}
+.box h3{font-size:1.08rem}
+.box p,.box li{color:var(--muted);font-size:.95rem}
+.box ul{margin:0;padding-left:1.1em;display:grid;gap:6px}
+.box li::marker{color:var(--accent)}
+.box b{color:var(--ink);font-weight:600}
+
+/* architecture flow */
+.flow-title{font-family:var(--display);font-weight:700;font-size:1.05rem;margin:30px 0 4px;display:flex;align-items:center;gap:10px}
+.flow-title small{font-family:var(--body);font-weight:400;color:var(--muted);font-size:.86rem}
+.flow{list-style:none;margin:14px 0 0;padding:0;display:grid;gap:0;counter-reset:step}
+.flow li{display:grid;grid-template-columns:42px 1fr;gap:14px;position:relative;padding-bottom:16px}
+.flow li:not(:last-child)::before{content:"";position:absolute;left:20px;top:40px;bottom:0;width:2px;background:var(--rule)}
+.flow .num{counter-increment:step;width:42px;height:42px;border-radius:12px;display:grid;place-items:center;background:var(--accent-soft);color:var(--accent);font-family:var(--mono);font-weight:500;font-size:.9rem;z-index:1}
+.flow .num::before{content:counter(step,decimal-leading-zero)}
+.flow .card{background:var(--panel-2);border:1px solid var(--rule);border-radius:14px;padding:12px 16px}
+.flow .card b{font-family:var(--display);font-weight:700;display:block}
+.flow .card span{color:var(--muted);font-size:.92rem;display:block;margin-top:2px}
+.flow .card .branch{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.pill{font-family:var(--mono);font-size:.72rem;padding:2px 8px;border-radius:6px;background:var(--panel);border:1px solid var(--rule);color:var(--muted)}
+.pill.hot{background:var(--amber-soft);color:var(--amber);border-color:transparent}
+.pill.ok{background:var(--accent-soft);color:var(--accent);border-color:transparent}
+
+/* decisions */
+.decisions{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:26px}
+@media (max-width:860px){.decisions{grid-template-columns:1fr}}
+.dec{background:var(--panel-2);border:1px solid var(--rule);border-radius:16px;padding:20px;display:grid;gap:8px;align-content:start}
+.dec h3{font-size:1.02rem}
+.dec p{color:var(--muted);font-size:.93rem}
+.dec .why{font-family:var(--mono);font-size:.76rem;color:var(--accent);line-height:1.5}
+
+/* stack */
+.stack{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-top:26px}
+@media (max-width:980px){.stack{grid-template-columns:repeat(2,1fr)}}
+@media (max-width:520px){.stack{grid-template-columns:1fr}}
+.layer{background:var(--panel-2);border:1px solid var(--rule);border-radius:16px;padding:18px;display:grid;gap:12px;align-content:start}
+.layer-head{display:flex;align-items:center;gap:10px}
+.glyph{width:30px;height:30px;border-radius:8px;display:grid;place-items:center;background:var(--accent-soft);color:var(--accent);font-family:var(--mono);font-size:.85rem;font-weight:500;flex:none}
+.layer h3{font-size:.98rem}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{font-size:.8rem;padding:3px 10px;border-radius:999px;background:var(--panel);border:1px solid var(--rule);color:var(--ink)}
+
+/* checklist */
+.ck-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:26px}
+@media (max-width:860px){.ck-grid{grid-template-columns:1fr}}
+.ck{background:var(--panel-2);border:1px solid var(--rule);border-radius:18px;padding:22px;display:grid;gap:14px;align-content:start;min-width:0}
+.ck-head{display:flex;align-items:center;gap:12px}
+.ck-head .glyph{width:38px;height:38px;border-radius:10px;font-size:1rem}
+.ck-head h3{font-size:1.12rem}
+.ck-head p{color:var(--muted);font-size:.86rem;margin-top:2px}
+.checks{list-style:none;margin:0;padding:0;display:grid;gap:0}
+.checks li{display:grid;grid-template-columns:22px 1fr;gap:12px;padding:11px 0;border-top:1px solid var(--rule)}
+.checks li:first-child{border-top:0;padding-top:0}
+.tick{width:22px;height:22px;border-radius:6px;background:var(--sky);color:var(--sky-ink);display:grid;place-items:center;font-size:.78rem;font-weight:700;margin-top:1px;font-style:normal}
+.checks b{font-family:var(--display);font-weight:700;display:block;line-height:1.3}
+.checks span{color:var(--muted);font-size:.9rem;line-height:1.5}
+
+/* results table */
+.table-wrap{overflow-x:auto;margin-top:22px;max-width:100%;min-width:0}
+table{width:100%;border-collapse:collapse;font-size:.92rem;min-width:560px}
+th,td{padding:10px 8px;border-bottom:1px solid var(--rule);text-align:right}
+th:first-child,td:first-child{text-align:left}
+thead th{font-family:var(--mono);font-size:.7rem;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);font-weight:500}
+td{font-variant-numeric:tabular-nums}
+tbody tr:last-child td{font-weight:700}
+.kv{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:18px}
+@media (max-width:760px){.kv{grid-template-columns:1fr}}
+.kv div{background:var(--panel-2);border:1px solid var(--rule);border-radius:14px;padding:14px 16px}
+.kv b{font-family:var(--display);display:block}
+.kv span{color:var(--muted);font-size:.9rem}
+
+.back{display:inline-flex;align-items:center;gap:8px;font-family:var(--display);font-weight:700;text-decoration:none;font-size:.95rem}
+footer{padding-block:8px 32px;color:var(--muted);font-size:.84rem}
+footer .wrap{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+</style>
+</head>
+<body>
+<nav class="navbar" aria-label="Sections">
+  <div class="wrap">
+    <a class="logo" href="./"><i></i><span>Pallavi Sharma</span></a>
+    <div class="pills" id="pills">
+      <a href="#overview">Overview</a>
+      <a href="#architecture">Architecture</a>
+      <a href="#decisions">Design</a>
+      <a href="#checklist">Production checklist</a>
+      <a href="#results">Results</a>
+    </div>
+    <a class="nav-cta" href="./#projects">← Portfolio</a>
+  </div>
+</nav>
+
+<main class="wrap" id="top">
+  <!-- Hero -->
+  <header class="panel hero" id="overview">
+    <div class="eyebrow">Case study · Multilingual RAG</div>
+    <h1>Yojana Sahayak: <em>government schemes, explained in your language</em></h1>
+    <p class="tagline">A retrieval-augmented assistant that answers citizens' questions about Indian welfare schemes, scholarships, pensions and tax rules from official documents, in Hindi, Tamil, Bengali, English or Hinglish, typed or spoken, with a page-level citation for every fact.</p>
+    <div class="facts">
+      <span class="on">5 conversation languages</span>
+      <span>29 real government documents · 1,712 passages</span>
+      <span>Voice input</span>
+      <span>Claude Opus 5.5</span>
+      <span>162 automated tests</span>
+    </div>
+    <div class="metrics">
+      <div class="metric"><b>0.89</b><span>recall@5: right page in the top 5</span></div>
+      <div class="metric"><b>0.98</b><span>faithfulness: claims backed by sources</span></div>
+      <div class="metric"><b>1.00</b><span>numbers found in the sources</span></div>
+      <div class="metric"><b>10/10</b><span>out-of-scope questions refused</span></div>
+      <div class="metric"><b>30/30</b><span>superseded rules avoided</span></div>
+      <div class="metric"><b>$0.03</b><span>mean Claude cost per answer</span></div>
+    </div>
+    <p class="note">Measured on a 175-query golden set built from the real documents (all 5 languages). Not an official government service.</p>
+  </header>
+
+  <!-- Problem / approach -->
+  <section class="panel">
+    <div class="eyebrow">The problem</div>
+    <h2 class="sec-title">Scheme rules are public, but hard to reach</h2>
+    <div class="cols">
+      <div class="box">
+        <h3>Why it's hard</h3>
+        <ul>
+          <li>Rules live in long PDFs, mostly in English, while many citizens read Hindi, Tamil or Bengali, or type Hinglish.</li>
+          <li>Many government PDFs are scans or have <b>broken text layers</b> (old Hindi fonts, broken Tamil/Bengali vowel signs).</li>
+          <li>Amounts, age limits and deadlines must be <b>exact</b>; a wrong number misleads someone applying for benefits.</li>
+          <li>Old and new versions of a scheme coexist, and state schemes only apply in that state.</li>
+        </ul>
+      </div>
+      <div class="box">
+        <h3>What I built</h3>
+        <ul>
+          <li>An assistant that <b>understands the question first</b> (intent routing), searches only when documents are needed, and answers in the user's language.</li>
+          <li>Every fact carries a <b>[n] citation</b> to the document and page; numbers are checked against the sources.</li>
+          <li>It <b>refuses</b> when the documents don't contain the answer, and never uses superseded rules.</li>
+          <li>Every answer can be explained: an 8-section <b>answer analysis</b> panel shows understanding, retrieval, context, checks, time and cost.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- Architecture -->
+  <section class="panel" id="architecture">
+    <div class="eyebrow">Architecture</div>
+    <h2 class="sec-title">Two pipelines: answering and ingestion</h2>
+    <p class="sec-lede">The answering path decides what a message needs before spending anything on search or generation. The ingestion path turns messy PDFs into a versioned, searchable index without downtime.</p>
+
+    <div class="flow-title">Answering a question <small>FastAPI · per request</small></div>
+    <ol class="flow">
+      <li><span class="num" aria-hidden="true"></span><div class="card"><b>Input &amp; privacy</b><span>Typed or voice (ElevenLabs speech-to-text with failover). Aadhaar, PAN, phone and bank numbers are redacted before anything else sees the text. Language and script are detected, including romanised Hindi.</span></div></li>
+      <li><span class="num" aria-hidden="true"></span><div class="card"><b>Intent routing</b><span>Instant rules answer greetings, "which languages / schemes", helplines (from a verified list only). Anything else goes to a Claude classifier with 11 intents, which also rewrites follow-ups into stand-alone questions using recent conversation.</span>
+        <div class="branch"><span class="pill ok">scheme question → search</span><span class="pill ok">status check → search + note</span><span class="pill">greeting · off-topic · vague · feedback → fixed reply, no search</span></div></div></li>
+      <li><span class="num" aria-hidden="true"></span><div class="card"><b>Answer cache</b><span>Exact-match cache keyed on the index version and prompt fingerprint, so re-indexing or prompt changes invalidate it automatically.</span></div></li>
+      <li><span class="num" aria-hidden="true"></span><div class="card"><b>Hybrid retrieval</b><span>Dense search (bge-m3, multilingual) plus BM25 keyword search, both inside Qdrant, with state and scheme filters. Results are fused with Reciprocal Rank Fusion. Runs in parallel with intent classification.</span></div></li>
+      <li><span class="num" aria-hidden="true"></span><div class="card"><b>Reranking</b><span>A multilingual cross-encoder (bge-reranker-v2-m3) rescores the top 20 candidates. Weak non-English matches add an English translation of the question, reusing scores from the first pass.</span></div></li>
+      <li><span class="num" aria-hidden="true"></span><div class="card"><b>Evidence gate &amp; context selection</b><span>If the best match is too weak, it refuses without calling the model. Otherwise near-duplicate passages are removed, cut-off passages completed, and the context fitted to a per-script token budget.</span></div></li>
+      <li><span class="num" aria-hidden="true"></span><div class="card"><b>Grounded generation</b><span>Claude writes the answer in the user's language from passages wrapped as untrusted data, citing [n] for every fact, copying numbers exactly, or replying NO_ANSWER.</span></div></li>
+      <li><span class="num" aria-hidden="true"></span><div class="card"><b>Validation</b><span>Citations must be valid, every number must appear in the sources, and the script must match the question. One corrective retry; if it still fails, the user sees the source passages instead.</span>
+        <div class="branch"><span class="pill hot">Claude down / budget / timeout → source passages</span></div></div></li>
+    </ol>
+
+    <div class="flow-title">Ingesting documents <small>CLI · on change or schedule</small></div>
+    <ol class="flow">
+      <li><span class="num" aria-hidden="true"></span><div class="card"><b>Scrape</b><span>Downloads sources listed with metadata (scheme, state, effective date, review date, superseded) and respects robots.txt.</span></div></li>
+      <li><span class="num" aria-hidden="true"></span><div class="card"><b>Parse &amp; OCR</b><span>Uses the PDF text layer when it's good; OCRs scanned or garbled pages with Tesseract in the document's own language. Parsed pages are cached by file hash.</span></div></li>
+      <li><span class="num" aria-hidden="true"></span><div class="card"><b>Chunk</b><span>Section-aware chunking that detects headings across scripts, splits sentences on the Devanagari danda, and keeps page spans for citations.</span></div></li>
+      <li><span class="num" aria-hidden="true"></span><div class="card"><b>Embed &amp; index</b><span>Embeddings cached per chunk, so only changed documents are re-embedded. Each build writes a new versioned Qdrant collection; an alias switches atomically, and running servers pick it up with no restart. One command rolls back.</span></div></li>
+    </ol>
+  </section>
+
+  <!-- Design decisions -->
+  <section class="panel" id="decisions">
+    <div class="eyebrow">Design decisions</div>
+    <h2 class="sec-title">Choices made from measurements, not guesses</h2>
+    <p class="sec-lede">Each setting below was chosen by measuring it on the golden set built from the real documents.</p>
+    <div class="decisions">
+      <article class="dec"><h3>Hybrid search + reranker</h3><p>Keyword search catches exact scheme names and amounts; dense search crosses languages; the reranker decides.</p><span class="why">recall@5: keyword 0.51 · dense 0.87 · hybrid 0.75 → with reranker 0.89</span></article>
+      <article class="dec"><h3>Native multilingual search first</h3><p>The question is searched as written; translation to English happens only when the match is weak, saving an LLM call on ~96% of non-English questions.</p><span class="why">translation never improved hit@5 on the golden set · skip threshold 0.3</span></article>
+      <article class="dec"><h3>Refuse instead of guessing</h3><p>A deterministic evidence gate before the model, plus a NO_ANSWER rule inside it. Wrong benefit information is worse than no answer.</p><span class="why">threshold 0.05: refuses 70% of out-of-scope at the gate, 0.6% of answerable · 10/10 overall</span></article>
+      <article class="dec"><h3>Numbers are verified, not trusted</h3><p>Every number in an answer must exist in the cited sources, after normalising Indic digits, lakh/crore and OCR spacing. Failing answers are regenerated once.</p><span class="why">number check 1.00 · validator false alarms from publisher OCR fixed at the root</span></article>
+      <article class="dec"><h3>Fixed replies for non-document intents</h3><p>The model picks the intent; it never writes replies for greetings, off-topic or feedback. Those are pre-written in all five languages.</p><span class="why">instant rules answer in ~50 ms at $0 · classifier fails safe to search</span></article>
+      <article class="dec"><h3>Reranking depth tuned for latency</h3><p>Reranking 20 candidates instead of 30 keeps every language at its 30-candidate recall while cutting the slowest step by a third.</p><span class="why">recall@5 0.876 vs 0.879 · reranking 6.9 s → 3.8 s on the dev machine</span></article>
+      <article class="dec"><h3>Per-script token budget</h3><p>Indic text costs 2–5× more tokens per character than English, measured with the token-counting API, so the context budget is estimated per script.</p><span class="why">chars/token: Latin 2.98 · Devanagari 1.46 · Tamil 1.21 · Bengali 1.17</span></article>
+      <article class="dec"><h3>Versioned index, zero-downtime swaps</h3><p>Re-indexing never touches the live collection; an alias flips atomically and old versions stay for instant rollback.</p><span class="why">no-change re-ingest: 1.7 s · rollback: one command</span></article>
+    </div>
+  </section>
+
+  <!-- Stack -->
+  <section class="panel">
+    <div class="eyebrow">Stack</div>
+    <h2 class="sec-title">What it's built with</h2>
+    <div class="stack">
+      <div class="layer"><div class="layer-head"><span class="glyph">λ</span><h3>AI &amp; retrieval</h3></div>
+        <div class="chips"><span class="chip">Claude API (Opus 5.5)</span><span class="chip">bge-m3 embeddings</span><span class="chip">bge-reranker-v2-m3</span><span class="chip">BM25 + RRF</span><span class="chip">Qdrant</span><span class="chip">Structured outputs</span><span class="chip">Message Batches</span></div></div>
+      <div class="layer"><div class="layer-head"><span class="glyph">{ }</span><h3>Backend</h3></div>
+        <div class="chips"><span class="chip">Python</span><span class="chip">FastAPI</span><span class="chip">Pydantic</span><span class="chip">Redis</span><span class="chip">Tesseract OCR</span><span class="chip">PyMuPDF</span><span class="chip">Streamlit UI</span></div></div>
+      <div class="layer"><div class="layer-head"><span class="glyph">◎</span><h3>Quality &amp; observability</h3></div>
+        <div class="chips"><span class="chip">Golden-set evals</span><span class="chip">LLM judge</span><span class="chip">CI quality gate</span><span class="chip">Langfuse</span><span class="chip">Prometheus</span><span class="chip">Grafana</span><span class="chip">pytest</span></div></div>
+      <div class="layer"><div class="layer-head"><span class="glyph">▲</span><h3>Voice &amp; delivery</h3></div>
+        <div class="chips"><span class="chip">ElevenLabs STT</span><span class="chip">OpenAI Whisper (failover)</span><span class="chip">Docker Compose</span><span class="chip">Caddy</span><span class="chip">GitHub Actions</span></div></div>
+    </div>
+  </section>
+
+  <!-- Production checklist -->
+  <section class="panel" id="checklist">
+    <div class="eyebrow">Production readiness</div>
+    <h2 class="sec-title">What makes it a production-grade RAG</h2>
+    <p class="sec-lede">The checklist I hold RAG systems to, and how this one meets it.</p>
+    <div class="ck-grid">
+      <article class="ck">
+        <div class="ck-head"><span class="glyph">⌕</span><div><h3>Retrieval quality</h3><p>Finding the right passage, in any language</p></div></div>
+        <ul class="checks">
+          <li><i class="tick" aria-hidden="true">✓</i><div><b>Hybrid dense + keyword search</b><span>Both inside Qdrant, fused with RRF, so API servers hold no index and scale horizontally.</span></div></li>
+          <li><i class="tick" aria-hidden="true">✓</i><div><b>Multilingual reranking</b><span>Cross-encoder over the top 20; depth chosen per language on the golden set.</span></div></li>
+          <li><i class="tick" aria-hidden="true">✓</i><div><b>Metadata filters</b><span>State and scheme filters inside the search; superseded and flagged passages can never take a top-5 slot.</span></div></li>
+          <li><i class="tick" aria-hidden="true">✓</i><div><b>Context engineering</b><span>Near-duplicate removal, cut-off passage completion, per-script token budget.</span></div></li>
+        </ul>
+      </article>
+      <article class="ck">
+        <div class="ck-head"><span class="glyph">✓</span><div><h3>Grounding &amp; answer safety</h3><p>Correct, cited, or a clear refusal</p></div></div>
+        <ul class="checks">
+          <li><i class="tick" aria-hidden="true">✓</i><div><b>Evidence gate before the LLM</b><span>Weak retrieval means a fixed "not found" reply, at no model cost.</span></div></li>
+          <li><i class="tick" aria-hidden="true">✓</i><div><b>Citations and exact numbers verified</b><span>Invalid citations, unsupported numbers or the wrong script trigger one retry, then a source-passage fallback.</span></div></li>
+          <li><i class="tick" aria-hidden="true">✓</i><div><b>Prompt-injection defence</b><span>Instruction-like passages are excluded at ingest; sources are delimited and escaped as untrusted data.</span></div></li>
+          <li><i class="tick" aria-hidden="true">✓</i><div><b>Document freshness</b><span>Effective and review dates per document, superseded versions never retrieved, and a scheduled freshness check.</span></div></li>
+        </ul>
+      </article>
+      <article class="ck">
+        <div class="ck-head"><span class="glyph">◇</span><div><h3>Intent &amp; conversation</h3><p>Search only when it's needed</p></div></div>
+        <ul class="checks">
+          <li><i class="tick" aria-hidden="true">✓</i><div><b>Deterministic rules first</b><span>Greetings, languages, coverage and helplines answered instantly; helpline numbers come only from a verified file.</span></div></li>
+          <li><i class="tick" aria-hidden="true">✓</i><div><b>LLM intent classifier with safe fallback</b><span>11 intents with structured output; if unavailable, the question goes to search with the evidence gate still in place.</span></div></li>
+          <li><i class="tick" aria-hidden="true">✓</i><div><b>Follow-up rewriting</b><span>"And the documents?" becomes a stand-alone question using the last three exchanges.</span></div></li>
+        </ul>
+      </article>
+      <article class="ck">
+        <div class="ck-head"><span class="glyph">≡</span><div><h3>Evaluation &amp; quality gates</h3><p>Every change is measured</p></div></div>
+        <ul class="checks">
+          <li><i class="tick" aria-hidden="true">✓</i><div><b>Golden set from the real documents</b><span>175 queries in 5 languages: single-fact, superseded-version traps, two-document and out-of-scope, auto-verified against the source pages.</span></div></li>
+          <li><i class="tick" aria-hidden="true">✓</i><div><b>Retrieval and answer metrics</b><span>Recall@k and MRR per language and cross-lingual; LLM-judge faithfulness, number check, fact recall, refusal rate.</span></div></li>
+          <li><i class="tick" aria-hidden="true">✓</i><div><b>CI quality gate</b><span>Thresholds in version-controlled config and a prompt/config fingerprint on every report; a regression fails the build.</span></div></li>
+          <li><i class="tick" aria-hidden="true">✓</i><div><b>Data-driven tuning</b><span>Evidence threshold, translation skip, dedupe threshold and reranking depth set from measurements.</span></div></li>
+        </ul>
+      </article>
+      <article class="ck">
+        <div class="ck-head"><span class="glyph">⟲</span><div><h3>Reliability</h3><p>Degrade gracefully, never hang</p></div></div>
+        <ul class="checks">
+          <li><i class="tick" aria-hidden="true">✓</i><div><b>Circuit breakers</b><span>On Claude and each speech provider: fail fast during an outage instead of waiting on timeouts.</span></div></li>
+          <li><i class="tick" aria-hidden="true">✓</i><div><b>Per-request time budget</b><span>Each model call gets only the remaining time; retries can't push a request past its deadline.</span></div></li>
+          <li><i class="tick" aria-hidden="true">✓</i><div><b>Fallbacks everywhere</b><span>Source passages when Claude fails, speech-to-text failover, rate limiter and cache fail open, server-side refusal fallbacks.</span></div></li>
+          <li><i class="tick" aria-hidden="true">✓</i><div><b>Zero-downtime re-indexing</b><span>Versioned collections behind an alias, automatic pickup, one-command rollback.</span></div></li>
+        </ul>
+      </article>
+      <article class="ck">
+        <div class="ck-head"><span class="glyph">₹</span><div><h3>Cost control</h3><p>Spend is measured and capped</p></div></div>
+        <ul class="checks">
+          <li><i class="tick" aria-hidden="true">✓</i><div><b>Cost per answer recorded</b><span>Token usage × price table on every answer, in logs, traces and metrics.</span></div></li>
+          <li><i class="tick" aria-hidden="true">✓</i><div><b>Daily budget guard</b><span>Shared across instances via Redis: alert, then a cheaper model, then source passages only.</span></div></li>
+          <li><i class="tick" aria-hidden="true">✓</i><div><b>Avoid unnecessary calls</b><span>Rules, cache, evidence gate and translation skipping mean many questions cost little or nothing.</span></div></li>
+        </ul>
+      </article>
+      <article class="ck">
+        <div class="ck-head"><span class="glyph">◉</span><div><h3>Observability</h3><p>Every answer is explainable</p></div></div>
+        <ul class="checks">
+          <li><i class="tick" aria-hidden="true">✓</i><div><b>Full trace per answer</b><span>Retrieved passages with scores and ranks, prompt passages, stage timings, Claude calls and checks; any prompt can be rebuilt from the log.</span></div></li>
+          <li><i class="tick" aria-hidden="true">✓</i><div><b>Tracing, metrics, alerts</b><span>Langfuse traces with feedback scores; Prometheus metrics and a Grafana dashboard with alert rules.</span></div></li>
+          <li><i class="tick" aria-hidden="true">✓</i><div><b>Per-answer analysis panel</b><span>Understanding, retrieval, context, generation, checks, time breakdown and cost for any answer in the UI.</span></div></li>
+        </ul>
+      </article>
+      <article class="ck">
+        <div class="ck-head"><span class="glyph">⛨</span><div><h3>Security &amp; privacy</h3><p>Safe to put in front of the public</p></div></div>
+        <ul class="checks">
+          <li><i class="tick" aria-hidden="true">✓</i><div><b>PII redaction</b><span>Aadhaar, PAN, phone, email, IFSC and account numbers, including Indic digits, removed from questions, answers, logs and traces.</span></div></li>
+          <li><i class="tick" aria-hidden="true">✓</i><div><b>API hardening</b><span>API-key auth, per-client and global rate limits, body-size limits, security headers, CORS, request IDs.</span></div></li>
+          <li><i class="tick" aria-hidden="true">✓</i><div><b>Production mode</b><span>Refuses to start without keys, a Qdrant server and Redis; answer logs have a retention purge.</span></div></li>
+        </ul>
+      </article>
+    </div>
+  </section>
+
+  <!-- Results -->
+  <section class="panel" id="results">
+    <div class="eyebrow">Results</div>
+    <h2 class="sec-title">Measured on the real documents</h2>
+    <p class="sec-lede">Golden set: 43 items, 175 queries across 5 languages, built from 29 real government documents.</p>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Language</th><th>Recall@5</th><th>Faithfulness</th><th>Expected numbers present</th><th>Right language</th></tr></thead>
+        <tbody>
+          <tr><td>English</td><td>0.879</td><td>0.974</td><td>0.951</td><td>1.00</td></tr>
+          <tr><td>Hindi</td><td>0.939</td><td>0.983</td><td>0.920</td><td>1.00</td></tr>
+          <tr><td>Tamil</td><td>0.864</td><td>0.974</td><td>0.969</td><td>1.00</td></tr>
+          <tr><td>Bengali</td><td>0.894</td><td>0.990</td><td>0.969</td><td>1.00</td></tr>
+          <tr><td>Hinglish</td><td>0.864</td><td>0.976</td><td>0.969</td><td>1.00</td></tr>
+          <tr><td>All</td><td>0.888</td><td>0.980</td><td>0.956</td><td>1.00</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="kv">
+      <div><b>Cross-lingual retrieval</b><span>Recall@5 0.870 when no document exists in the question's language.</span></div>
+      <div><b>Safety</b><span>Out-of-scope questions refused 10/10; superseded rules avoided 30/30; numbers verified 1.00.</span></div>
+      <div><b>Weak spot</b><span>Questions needing two documents: recall@5 0.74, the next retrieval target.</span></div>
+    </div>
+    <p style="margin-top:26px"><a class="back" href="./#projects">← Back to all projects</a></p>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap"><span>© 2026 Pallavi Sharma</span><a href="./">Portfolio</a></div>
+</footer>
+
+<script>
+(function(){
+  var links=[].slice.call(document.querySelectorAll('#pills a'));
+  var map={};links.forEach(function(a){map[a.getAttribute('href').slice(1)]=a;});
+  if('IntersectionObserver' in window){
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(en){
+        if(en.isIntersecting && map[en.target.id]){
+          links.forEach(function(a){a.classList.remove('active');});
+          map[en.target.id].classList.add('active');
+        }
+      });
+    },{rootMargin:'-40% 0px -55% 0px'});
+    Object.keys(map).forEach(function(id){var s=document.getElementById(id); if(s) io.observe(s);});
+  }
+})();
+</script>
+</body>
+</html>
