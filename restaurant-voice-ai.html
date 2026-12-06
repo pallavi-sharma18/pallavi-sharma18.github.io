@@ -1,0 +1,481 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>RestaurantVoice AI · Real-time Voice Booking Agent · Pallavi Sharma</title>
+<meta name="description" content="Case study: a real-time voice AI agent that answers restaurant calls and books tables. The agent's role and flow, design decisions, features and production-readiness checklist.">
+<style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font-family:system-ui,sans-serif;font-size:14px}img{max-width:100%}[hidden]{display:none!important}</style>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;700;800&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* Same design system as the portfolio: pale sky ground, white panels, sky for markers, sunflower for highlights. */
+:root{
+  --bg:#EDF6FC; --panel:#FFFFFF; --panel-2:#F4F9FD; --ink:#0E2233; --muted:#52687A; --rule:#D5E6F2;
+  --accent:#0A74B3; --accent-ink:#FFFFFF; --accent-soft:#DDF1FC;
+  --sky:#3DB5EE; --sky-ink:#0B1D2B;
+  --gold:#FFC83D; --gold-ink:#1F1A06; --amber:#8A6100; --amber-soft:#FFF3CC;
+  --shadow:0 1px 2px rgba(14,34,51,.04),0 8px 24px rgba(14,34,51,.07);
+  --display:"Manrope","Segoe UI",system-ui,sans-serif;
+  --body:"Inter","Segoe UI",system-ui,sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#08131D; --panel:#0F1E2B; --panel-2:#142636; --ink:#E5F1F9; --muted:#93A9BA; --rule:#213547;
+  --accent:#6CCBF5; --accent-ink:#08131D; --accent-soft:#133147;
+  --sky:#4FC0F2; --sky-ink:#08131D;
+  --gold:#FFD45C; --gold-ink:#1F1A06; --amber:#FFD45C; --amber-soft:#3A3112;
+  --shadow:0 1px 2px rgba(0,0,0,.3),0 8px 24px rgba(0,0,0,.28); color-scheme:dark}}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:84px}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:16px;line-height:1.65}
+a{color:var(--accent)}
+a:focus-visible,button:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius:8px}
+h1,h2,h3,h4{font-family:var(--display);line-height:1.15;text-wrap:balance;margin:0;letter-spacing:-.015em}
+p{margin:0}
+.wrap{max-width:1120px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+
+/* nav */
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--bg)}
+.navbar{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.navbar .wrap{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-block:12px}
+.logo{display:flex;align-items:center;gap:8px;font-family:var(--display);font-weight:800;color:var(--ink);text-decoration:none;white-space:nowrap}
+.logo i{width:8px;height:8px;border-radius:50%;background:var(--gold)}
+.pills{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;min-width:0}
+.pills::-webkit-scrollbar{display:none}
+.pills a{font-size:.88rem;font-weight:500;color:var(--muted);text-decoration:none;padding:7px 14px;border-radius:999px;white-space:nowrap;transition:background .2s,color .2s}
+.pills a:hover{color:var(--ink)}
+.pills a.active{background:var(--ink);color:var(--bg)}
+.nav-cta{font-family:var(--display);font-weight:700;font-size:.9rem;background:var(--gold);color:var(--gold-ink);text-decoration:none;padding:9px 16px;border-radius:999px;white-space:nowrap}
+@media (max-width:720px){.logo span{display:none}}
+
+/* panels */
+main{display:grid;gap:20px;padding-block:12px 40px}
+.panel{background:var(--panel);border:1px solid var(--rule);border-radius:24px;box-shadow:var(--shadow);padding:clamp(22px,4vw,44px);min-width:0}
+main>*{min-width:0} /* grid items: let wide tables scroll inside their box instead of stretching the page */
+.eyebrow{display:flex;align-items:center;gap:10px;font-family:var(--mono);font-size:.72rem;letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}
+.eyebrow::before{content:"";width:22px;height:3px;background:var(--gold);border-radius:2px}
+.sec-title{font-size:clamp(1.6rem,3.2vw,2.15rem);font-weight:800;margin-top:12px}
+.sec-lede{color:var(--muted);margin-top:10px;max-width:46em}
+
+/* hero */
+.hero{position:relative;overflow:hidden}
+.hero::after{content:"";position:absolute;top:0;left:0;right:0;height:3px;background:linear-gradient(90deg,var(--sky),var(--sky) 55%,var(--gold))}
+.hero h1{font-size:clamp(2.1rem,5vw,3.2rem);font-weight:800;margin-top:12px}
+.hero h1 em{font-style:normal;color:var(--accent)}
+.hero .tagline{color:var(--muted);font-size:1.08rem;margin-top:14px;max-width:46em}
+.facts{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
+.facts span{font-size:.84rem;padding:5px 12px;border-radius:999px;background:var(--panel-2);border:1px solid var(--rule);color:var(--muted)}
+.facts span.on{color:var(--amber);background:var(--amber-soft);border-color:transparent}
+.metrics{display:grid;grid-template-columns:repeat(6,1fr);gap:10px;margin-top:26px}
+@media (max-width:960px){.metrics{grid-template-columns:repeat(3,1fr)}}
+@media (max-width:520px){.metrics{grid-template-columns:repeat(2,1fr)}}
+.metric{background:var(--panel-2);border:1px solid var(--rule);border-radius:14px;padding:12px 14px}
+.metric b{display:block;font-family:var(--display);font-size:1.45rem;font-weight:800;font-variant-numeric:tabular-nums;line-height:1.2;color:var(--accent)}
+.metric span{font-size:.78rem;color:var(--muted);line-height:1.3;display:block;margin-top:2px}
+.note{font-size:.82rem;color:var(--muted);margin-top:12px}
+
+/* two-column text */
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:28px;margin-top:24px}
+@media (max-width:860px){.cols{grid-template-columns:1fr}}
+.box{background:var(--panel-2);border:1px solid var(--rule);border-radius:18px;padding:22px;display:grid;gap:10px;align-content:start}
+.box h3{font-size:1.08rem}
+.box p,.box li{color:var(--muted);font-size:.95rem}
+.box ul{margin:0;padding-left:1.1em;display:grid;gap:6px}
+.box li::marker{color:var(--accent)}
+.box b{color:var(--ink);font-weight:600}
+
+/* architecture flow */
+.flow-title{font-family:var(--display);font-weight:700;font-size:1.05rem;margin:30px 0 4px;display:flex;align-items:center;gap:10px}
+.flow-title small{font-family:var(--body);font-weight:400;color:var(--muted);font-size:.86rem}
+.flow{list-style:none;margin:14px 0 0;padding:0;display:grid;gap:0;counter-reset:step}
+.flow li{display:grid;grid-template-columns:42px 1fr;gap:14px;position:relative;padding-bottom:16px}
+.flow li:not(:last-child)::before{content:"";position:absolute;left:20px;top:40px;bottom:0;width:2px;background:var(--rule)}
+.flow .num{counter-increment:step;width:42px;height:42px;border-radius:12px;display:grid;place-items:center;background:var(--accent-soft);color:var(--accent);font-family:var(--mono);font-weight:500;font-size:.9rem;z-index:1}
+.flow .num::before{content:counter(step,decimal-leading-zero)}
+.flow .card{background:var(--panel-2);border:1px solid var(--rule);border-radius:14px;padding:12px 16px}
+.flow .card b{font-family:var(--display);font-weight:700;display:block}
+.flow .card span{color:var(--muted);font-size:.92rem;display:block;margin-top:2px}
+.flow .card .branch{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.pill{font-family:var(--mono);font-size:.72rem;padding:2px 8px;border-radius:6px;background:var(--panel);border:1px solid var(--rule);color:var(--muted)}
+.pill.hot{background:var(--amber-soft);color:var(--amber);border-color:transparent}
+.pill.ok{background:var(--accent-soft);color:var(--accent);border-color:transparent}
+
+/* decisions */
+.decisions{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:26px}
+@media (max-width:860px){.decisions{grid-template-columns:1fr}}
+.dec{background:var(--panel-2);border:1px solid var(--rule);border-radius:16px;padding:20px;display:grid;gap:8px;align-content:start}
+.dec h3{font-size:1.02rem}
+.dec p{color:var(--muted);font-size:.93rem}
+.dec .why{font-family:var(--mono);font-size:.76rem;color:var(--accent);line-height:1.5}
+
+/* stack */
+.stack{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-top:26px}
+@media (max-width:980px){.stack{grid-template-columns:repeat(2,1fr)}}
+@media (max-width:520px){.stack{grid-template-columns:1fr}}
+.layer{background:var(--panel-2);border:1px solid var(--rule);border-radius:16px;padding:18px;display:grid;gap:12px;align-content:start}
+.layer-head{display:flex;align-items:center;gap:10px}
+.glyph{width:30px;height:30px;border-radius:8px;display:grid;place-items:center;background:var(--accent-soft);color:var(--accent);font-family:var(--mono);font-size:.85rem;font-weight:500;flex:none}
+.layer h3{font-size:.98rem}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{font-size:.8rem;padding:3px 10px;border-radius:999px;background:var(--panel);border:1px solid var(--rule);color:var(--ink)}
+
+/* checklist */
+.ck-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:26px}
+@media (max-width:860px){.ck-grid{grid-template-columns:1fr}}
+.ck{background:var(--panel-2);border:1px solid var(--rule);border-radius:18px;padding:22px;display:grid;gap:14px;align-content:start;min-width:0}
+.ck-head{display:flex;align-items:center;gap:12px}
+.ck-head .glyph{width:38px;height:38px;border-radius:10px;font-size:1rem}
+.ck-head h3{font-size:1.12rem}
+.ck-head p{color:var(--muted);font-size:.86rem;margin-top:2px}
+.checks{list-style:none;margin:0;padding:0;display:grid;gap:0}
+.checks li{display:grid;grid-template-columns:22px 1fr;gap:12px;padding:11px 0;border-top:1px solid var(--rule)}
+.checks li:first-child{border-top:0;padding-top:0}
+.tick{width:22px;height:22px;border-radius:6px;background:var(--sky);color:var(--sky-ink);display:grid;place-items:center;font-size:.78rem;font-weight:700;margin-top:1px;font-style:normal}
+.checks b{font-family:var(--display);font-weight:700;display:block;line-height:1.3}
+.checks span{color:var(--muted);font-size:.9rem;line-height:1.5}
+
+/* results table */
+.table-wrap{overflow-x:auto;margin-top:22px;max-width:100%;min-width:0}
+table{width:100%;border-collapse:collapse;font-size:.92rem;min-width:560px}
+th,td{padding:10px 8px;border-bottom:1px solid var(--rule);text-align:right}
+th:first-child,td:first-child{text-align:left}
+thead th{font-family:var(--mono);font-size:.7rem;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);font-weight:500}
+td{font-variant-numeric:tabular-nums}
+tbody tr:last-child td{font-weight:700}
+.kv{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:18px}
+@media (max-width:760px){.kv{grid-template-columns:1fr}}
+.kv div{background:var(--panel-2);border:1px solid var(--rule);border-radius:14px;padding:14px 16px}
+.kv b{font-family:var(--display);display:block}
+.kv span{color:var(--muted);font-size:.9rem}
+
+.back{display:inline-flex;align-items:center;gap:8px;font-family:var(--display);font-weight:700;text-decoration:none;font-size:.95rem}
+footer{padding-block:8px 32px;color:var(--muted);font-size:.84rem}
+footer .wrap{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+/* additions for this case study */
+.roles{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-top:26px}
+@media (max-width:980px){.roles{grid-template-columns:repeat(2,1fr)}}
+@media (max-width:520px){.roles{grid-template-columns:1fr}}
+.role{background:var(--panel-2);border:1px solid var(--rule);border-radius:16px;padding:18px;display:grid;gap:10px;align-content:start}
+.role h3{font-size:.98rem}
+.role p{color:var(--muted);font-size:.9rem;line-height:1.5}
+.role .who{display:flex;flex-wrap:wrap;gap:6px}
+.code{font-family:var(--mono);font-size:.82rem;line-height:1.6;background:var(--panel);border:1px solid var(--rule);border-radius:12px;padding:14px 16px;overflow-x:auto;white-space:pre;color:var(--ink);margin:0}
+.code .k{color:var(--accent)}
+.io{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:14px}
+@media (max-width:860px){.io{grid-template-columns:1fr}}
+.io h4{font-family:var(--mono);font-size:.72rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:500;margin-bottom:8px}
+.say{font-style:italic}
+.ck.todo .tick{background:var(--amber-soft);color:var(--amber)}
+</style>
+</head>
+<body>
+<nav class="navbar" aria-label="Sections">
+  <div class="wrap">
+    <a class="logo" href="./"><i></i><span>Pallavi Sharma</span></a>
+    <div class="pills" id="pills">
+      <a href="#overview">Overview</a>
+      <a href="#agent">AI agent</a>
+      <a href="#architecture">Flow</a>
+      <a href="#decisions">Design</a>
+      <a href="#checklist">Production checklist</a>
+      <a href="#results">Results</a>
+    </div>
+    <a class="nav-cta" href="./#projects">← Portfolio</a>
+  </div>
+</nav>
+
+<main class="wrap" id="top">
+  <!-- Hero -->
+  <header class="panel hero" id="overview">
+    <div class="eyebrow">Case study · Real-time voice AI agent</div>
+    <h1>RestaurantVoice AI: <em>an AI receptionist that answers the phone and books tables</em></h1>
+    <p class="tagline">A real-time voice agent for restaurants. Callers talk naturally, hands-free, and can interrupt at any time. The agent understands them with Claude, checks real availability, reads the booking back with the name spelled out, saves it to PostgreSQL and can change it later in the same call. Every turn is measured for time and cost.</p>
+    <div class="facts">
+      <span class="on">Hands-free streaming with interruptions</span>
+      <span>Claude Opus 5.5 + rules fast path</span>
+      <span>Whisper speech-to-text · ElevenLabs voice</span>
+      <span>PostgreSQL</span>
+      <span>135 automated tests</span>
+    </div>
+    <div class="metrics">
+      <div class="metric"><b>34/34</b><span>evaluation scenarios booked correctly</span></div>
+      <div class="metric"><b>1.00</b><span>precision and recall on booking details</span></div>
+      <div class="metric"><b>1.00</b><span>intent accuracy across 88 caller turns</span></div>
+      <div class="metric"><b>~50%</b><span>of turns answered without an LLM call</span></div>
+      <div class="metric"><b>$0.013</b><span>mean Claude cost per call</span></div>
+      <div class="metric"><b>2.3 s</b><span>p95 time to understand a turn</span></div>
+    </div>
+    <p class="note">Measured on a 34-scenario scripted-caller evaluation (24 core, 10 hard) with typed input. In live calls, speech-to-text and voice add their own time, which the console shows per turn.</p>
+  </header>
+
+  <!-- Problem / approach -->
+  <section class="panel">
+    <div class="eyebrow">The problem</div>
+    <h2 class="sec-title">Restaurants lose bookings to unanswered phones</h2>
+    <div class="cols">
+      <div class="box">
+        <h3>Why it's hard</h3>
+        <ul>
+          <li>Calls peak exactly when staff are busiest, and every missed call is a lost table.</li>
+          <li>Phone conversations are messy: details come out of order, people <b>correct themselves</b> ("7, no wait, make it 8"), describe the party in words or spell their name.</li>
+          <li>Voice has to feel natural: <b>low latency</b>, no awkward silences, and the caller must be able to interrupt.</li>
+          <li>A wrong booking is worse than none. A misheard time or a full slot must <b>never be confirmed</b>.</li>
+        </ul>
+      </div>
+      <div class="box">
+        <h3>What I built</h3>
+        <ul>
+          <li>A voice agent that runs the whole call: it listens, understands, checks availability, confirms, books and <b>changes bookings</b>.</li>
+          <li><b>Claude interprets, code decides.</b> Business rules live in deterministic code, so no phrasing can talk the agent into an invalid booking.</li>
+          <li>A <b>read-back with the name spelled out</b>; nothing is saved without the caller's yes.</li>
+          <li>A time-and-cost breakdown for every turn, a metrics dashboard with alerts, and an evaluation suite with precision, recall and intent metrics.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- Role of the AI agent -->
+  <section class="panel" id="agent">
+    <div class="eyebrow">The AI agent</div>
+    <h2 class="sec-title">What the agent is, and what Claude does inside it</h2>
+    <p class="sec-lede">The agent is the whole loop that runs a call: it perceives, interprets, decides, acts, responds and remembers. Claude is one part of it, the part that understands language. Decisions and actions stay in deterministic code. That makes it a <b>bounded agentic workflow</b>: autonomous inside a call, but it can never take an action the rules don't allow.</p>
+
+    <div class="roles">
+      <div class="role"><div class="layer-head"><span class="glyph">◉</span><h3>Session</h3></div><p>Keeps the call alive, streams audio, detects when the caller has finished and stops talking when interrupted.</p><div class="who"><span class="pill">StreamingCall</span><span class="pill">code</span></div></div>
+      <div class="role"><div class="layer-head"><span class="glyph">◐</span><h3>Ears</h3></div><p>Turns the caller's audio into text.</p><div class="who"><span class="pill">Whisper</span><span class="pill ok">AI service</span></div></div>
+      <div class="role"><div class="layer-head"><span class="glyph">λ</span><h3>Understanding</h3></div><p>Reads the intent and only the booking details stated in this turn, as structured output. Simple replies take a rules fast path.</p><div class="who"><span class="pill">Claude · rules</span><span class="pill hot">LLM</span></div></div>
+      <div class="role"><div class="layer-head"><span class="glyph">◇</span><h3>Decision-maker</h3></div><p>A state machine that validates the details and chooses the next move: ask, read back, book, change, hand off or close.</p><div class="who"><span class="pill">Concierge</span><span class="pill">code</span></div></div>
+      <div class="role"><div class="layer-head"><span class="glyph">✓</span><h3>Hands</h3></div><p>Checks seats per slot, offers the nearest open times, and books or amends in PostgreSQL under a per-slot lock.</p><div class="who"><span class="pill">BookingService</span><span class="pill">code</span></div></div>
+      <div class="role"><div class="layer-head"><span class="glyph">▲</span><h3>Mouth</h3></div><p>Speaks the reply sentence by sentence; fixed phrases come instantly from a phrase cache.</p><div class="who"><span class="pill">ElevenLabs</span><span class="pill ok">AI service</span></div></div>
+      <div class="role"><div class="layer-head"><span class="glyph">≡</span><h3>Memory</h3></div><p>Holds the booking form, the stage and the booking reference across the turns of a call.</p><div class="who"><span class="pill">Reservation</span><span class="pill">code</span></div></div>
+      <div class="role"><div class="layer-head"><span class="glyph">{ }</span><h3>Conductor</h3></div><p>Runs the steps of each turn in order and records time, tokens and cost for each one.</p><div class="who"><span class="pill">TurnEngine · LangGraph</span><span class="pill">code</span></div></div>
+    </div>
+
+    <div class="flow-title">What Claude receives and returns <small>one turn · structured output</small></div>
+    <div class="io">
+      <div>
+        <h4>Input</h4>
+<pre class="code"><span class="k">caller:</span> "Table for 4 on Friday at 7,
+        no wait, make it 8, under Asha"
+<span class="k">stage:</span>  gathering
+<span class="k">missing:</span> party size, day, time, name
+<span class="k">today:</span>  Wednesday 2 December 2026</pre>
+      </div>
+      <div>
+        <h4>Output</h4>
+<pre class="code">{ <span class="k">"intent"</span>: "details",
+  <span class="k">"update"</span>: { "party_size": 4,
+              "day": "2026-12-04",
+              "at": "20:00",
+              "guest_name": "Asha" },
+  <span class="k">"reply"</span>: "…" }</pre>
+      </div>
+    </div>
+
+    <div class="cols">
+      <div class="box">
+        <h3>What Claude does</h3>
+        <ul>
+          <li>Works out the <b>intent</b>: giving details, confirming, declining, asking to change something, asking for a person, ending the call, or something else.</li>
+          <li>Extracts <b>only the details stated in this turn</b>, resolving "Friday", "half past seven", "me, my husband and two kids" and mid-sentence corrections.</li>
+          <li>Drafts natural wording while details are still being collected.</li>
+        </ul>
+      </div>
+      <div class="box">
+        <h3>What Claude never does</h3>
+        <ul>
+          <li>It never <b>books, changes or saves</b> anything; the booking service does, and only after the caller's yes.</li>
+          <li>It never decides availability, opening hours or party limits; read-backs, confirmations and rule messages are <b>written by code</b>.</li>
+          <li>If Claude fails or times out, the <b>rules interpreter</b> takes over and the call continues; the turn is flagged as degraded.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- Flow -->
+  <section class="panel" id="architecture">
+    <div class="eyebrow">Agent flow</div>
+    <h2 class="sec-title">One turn of a call, step by step</h2>
+    <p class="sec-lede">Each caller turn runs through the same pipeline. Cheap, deterministic steps run first, and the LLM is called only when a turn actually needs it.</p>
+
+    <div class="flow-title">The pipeline <small>FastAPI · WebSocket · per turn</small></div>
+    <ol class="flow">
+      <li><span class="num" aria-hidden="true"></span><div class="card"><b>Listen</b><span>The browser streams 16 kHz audio over a WebSocket. A turn detector with an adaptive noise floor ends the turn after 650 ms of silence. If the caller talks over the agent for 250 ms, playback stops.</span></div></li>
+      <li><span class="num" aria-hidden="true"></span><div class="card"><b>Speech to text</b><span>Whisper turns the caller's audio into text.</span></div></li>
+      <li><span class="num" aria-hidden="true"></span><div class="card"><b>Route</b><span>Short, simple replies such as "yes", "four" or a name, when one was asked for, are answered by rules in under a millisecond at no cost. Anything longer, ambiguous or corrective goes to Claude.</span>
+        <div class="branch"><span class="pill ok">"yes" · "four" · "Priya" → fast path</span><span class="pill">corrections · relative dates · questions · long sentences → Claude</span></div></div></li>
+      <li><span class="num" aria-hidden="true"></span><div class="card"><b>Understand</b><span>Claude returns the intent and the details from this turn as structured output, with a cached system prompt. Each call has a 10 s timeout, one retry and a server-side model fallback. If the reply isn't ready within 350 ms, the caller hears "One moment."</span>
+        <div class="branch"><span class="pill hot">Claude fails or times out → rules interpreter</span></div></div></li>
+      <li><span class="num" aria-hidden="true"></span><div class="card"><b>Decide</b><span>The Concierge state machine validates opening hours, the booking window and party size, then moves the call through gathering → confirming → booked, or to a handoff or goodbye.</span></div></li>
+      <li><span class="num" aria-hidden="true"></span><div class="card"><b>Act</b><span>The booking service counts seats in the slot under a per-slot advisory lock, offers the nearest open times if it's full, and books or amends in PostgreSQL. A change keeps the same reference, and if the new slot is full the original booking stays in place.</span></div></li>
+      <li><span class="num" aria-hidden="true"></span><div class="card"><b>Respond</b><span>ElevenLabs speaks the reply sentence by sentence, so the first words play while the rest is produced. Fixed sentences are served from a disk-backed phrase cache, instantly and at no cost.</span></div></li>
+      <li><span class="num" aria-hidden="true"></span><div class="card"><b>Record</b><span>Each turn is stored with its stage, intent, interpreter, time per step, tokens and cost; phone numbers are masked. Events update the Prometheus metrics, the dashboard and the alert rules.</span></div></li>
+    </ol>
+
+    <div class="flow-title">A sample call, turn by turn <small>who handled each turn</small></div>
+    <ol class="flow">
+      <li><span class="num" aria-hidden="true"></span><div class="card"><b class="say">"We'd like a table for three this Saturday evening, around half past eight."</b><span>Relative day and a spoken time, so the turn goes to Claude. The agent asks for a name.</span><div class="branch"><span class="pill hot">Claude</span></div></div></li>
+      <li><span class="num" aria-hidden="true"></span><div class="card"><b class="say">"Priya."</b><span>One word that fills the missing name. The agent reads the booking back and spells the name: "P, R, I, Y, A".</span><div class="branch"><span class="pill ok">fast path</span></div></div></li>
+      <li><span class="num" aria-hidden="true"></span><div class="card"><b class="say">"Actually, make it four people."</b><span>A correction during the read-back. The agent updates the party size, rechecks availability and reads the booking back again.</span><div class="branch"><span class="pill hot">Claude</span></div></div></li>
+      <li><span class="num" aria-hidden="true"></span><div class="card"><b class="say">"Yes."</b><span>The booking is saved in PostgreSQL and the agent gives the reference.</span><div class="branch"><span class="pill ok">fast path</span><span class="pill">booked</span></div></div></li>
+      <li><span class="num" aria-hidden="true"></span><div class="card"><b class="say">"Can I change the time to nine?"</b><span>A change after booking. The agent checks the new slot, asks for confirmation and amends the booking under the same reference.</span><div class="branch"><span class="pill hot">Claude</span><span class="pill">amended</span></div></div></li>
+    </ol>
+  </section>
+
+  <!-- Design decisions -->
+  <section class="panel" id="decisions">
+    <div class="eyebrow">Design decisions</div>
+    <h2 class="sec-title">Choices made from measurements</h2>
+    <p class="sec-lede">Each choice below was checked against the evaluation suite or the per-turn timings.</p>
+    <div class="decisions">
+      <article class="dec"><h3>Claude interprets, code decides</h3><p>The LLM only produces structured meaning; a state machine and the booking service decide and act. Business rules can't be bypassed by phrasing, and an LLM outage degrades to rules instead of ending the call.</p><span class="why">rules-only fallback still books 24/24 core scenarios</span></article>
+      <article class="dec"><h3>A rules fast path in front of the LLM</h3><p>About half of all turns are trivial ("yes", "four", a name). Rules answer them in under a millisecond, and anything uncertain still goes to Claude.</p><span class="why">~51% of turns skip Claude · cost per call about halved · 34/34 unchanged</span></article>
+      <article class="dec"><h3>Read-back with the name spelled out</h3><p>Every booking is read back with the first name spelled letter by letter, and nothing is saved without an explicit yes. Corrections at the read-back are handled as changes, not new bookings.</p><span class="why">read-back corrections covered by 5 evaluation scenarios</span></article>
+      <article class="dec"><h3>Turn-taking tuned for voice</h3><p>650 ms of silence ends a turn: shorter cut people off mid-pause, longer felt slow. 250 ms of speech interrupts the agent. A filler covers slow Claude turns.</p><span class="why">end of turn 650 ms · barge-in 250 ms · filler after 350 ms</span></article>
+      <article class="dec"><h3>Phrase cache for fixed sentences</h3><p>Questions and confirmations like "Shall I confirm it?" are synthesised once and stored on disk, then played instantly in both talk modes.</p><span class="why">32 sentences prewarmed · cached sentences cost $0</span></article>
+      <article class="dec"><h3>No double bookings under load</h3><p>Seats are counted and bookings written inside a per-slot PostgreSQL advisory lock, so two callers can't take the last table at the same time.</p><span class="why">covered by PostgreSQL contract tests in throwaway schemas</span></article>
+      <article class="dec"><h3>Model chosen by evaluation</h3><p>Claude Haiku 5.5 also scored 34/34 and was faster and cheaper; Opus 5.5 is the default, and the model is a single setting backed by the same evaluation.</p><span class="why">eval runs: rules · Opus · Haiku · Opus + fast path, all stored in PostgreSQL</span></article>
+      <article class="dec"><h3>Ports and adapters everywhere</h3><p>The interpreter, speech-to-text, voice and storage each sit behind an interface, so Claude or rules, Whisper or text, ElevenLabs or a test voice, PostgreSQL or memory are one setting apart.</p><span class="why">the full test suite runs offline with no API keys</span></article>
+    </div>
+  </section>
+
+  <!-- Stack -->
+  <section class="panel">
+    <div class="eyebrow">Stack</div>
+    <h2 class="sec-title">What it's built with</h2>
+    <div class="stack">
+      <div class="layer"><div class="layer-head"><span class="glyph">λ</span><h3>AI &amp; voice</h3></div>
+        <div class="chips"><span class="chip">Claude API (Opus 5.5)</span><span class="chip">Structured outputs</span><span class="chip">Prompt caching</span><span class="chip">LangGraph</span><span class="chip">OpenAI Whisper</span><span class="chip">ElevenLabs Turbo v2.5</span></div></div>
+      <div class="layer"><div class="layer-head"><span class="glyph">{ }</span><h3>Backend &amp; data</h3></div>
+        <div class="chips"><span class="chip">Python</span><span class="chip">FastAPI</span><span class="chip">WebSockets</span><span class="chip">Pydantic</span><span class="chip">PostgreSQL</span><span class="chip">psycopg 3 + pool</span><span class="chip">SQL migrations</span></div></div>
+      <div class="layer"><div class="layer-head"><span class="glyph">◐</span><h3>Real-time audio</h3></div>
+        <div class="chips"><span class="chip">AudioWorklet mic</span><span class="chip">16 kHz PCM streaming</span><span class="chip">Turn detection</span><span class="chip">Barge-in</span><span class="chip">Sentence streaming</span></div></div>
+      <div class="layer"><div class="layer-head"><span class="glyph">◎</span><h3>Quality &amp; ops</h3></div>
+        <div class="chips"><span class="chip">Scripted-caller evals</span><span class="chip">pytest</span><span class="chip">Prometheus</span><span class="chip">Metrics dashboard</span><span class="chip">Alert rules</span><span class="chip">Docker Compose</span><span class="chip">GitHub Actions</span><span class="chip">Ruff · mypy</span></div></div>
+    </div>
+  </section>
+
+  <!-- Production checklist -->
+  <section class="panel" id="checklist">
+    <div class="eyebrow">Production readiness</div>
+    <h2 class="sec-title">Features and production checklist</h2>
+    <p class="sec-lede">What's built and how it meets the bar I hold voice agents to, followed by what's still needed before it takes live phone traffic.</p>
+    <div class="ck-grid">
+      <article class="ck">
+        <div class="ck-head"><span class="glyph">☏</span><div><h3>Conversation features</h3><p>A complete booking call</p></div></div>
+        <ul class="checks">
+          <li><i class="tick" aria-hidden="true">✓</i><div><b>Details in any order, in one breath or one at a time</b><span>Party size, day, time, name, phone and notes such as occasions or accessibility needs.</span></div></li>
+          <li><i class="tick" aria-hidden="true">✓</i><div><b>Corrections and changes after booking</b><span>Fix a detail at the read-back, or change the booking later in the call under the same reference.</span></div></li>
+          <li><i class="tick" aria-hidden="true">✓</i><div><b>Alternatives when a request can't be met</b><span>Closed days, full slots, late seatings and large groups get the nearest valid option.</span></div></li>
+          <li><i class="tick" aria-hidden="true">✓</i><div><b>Handoff and goodbye</b><span>Asking for a person moves the call to staff; callers can end the call at any point.</span></div></li>
+        </ul>
+      </article>
+      <article class="ck">
+        <div class="ck-head"><span class="glyph">◐</span><div><h3>Voice experience</h3><p>Natural and fast</p></div></div>
+        <ul class="checks">
+          <li><i class="tick" aria-hidden="true">✓</i><div><b>Hands-free streaming with interruptions</b><span>Adaptive end-of-speech detection; the agent stops speaking when the caller talks over it.</span></div></li>
+          <li><i class="tick" aria-hidden="true">✓</i><div><b>Low perceived latency</b><span>Fast path, filler phrase, sentence-by-sentence speech and a phrase cache.</span></div></li>
+          <li><i class="tick" aria-hidden="true">✓</i><div><b>Push-to-talk mode</b><span>An alternative to hands-free: hold to talk, with the same phrase cache and turn metrics.</span></div></li>
+        </ul>
+      </article>
+      <article class="ck">
+        <div class="ck-head"><span class="glyph">✓</span><div><h3>Booking correctness</h3><p>Never confirm a wrong booking</p></div></div>
+        <ul class="checks">
+          <li><i class="tick" aria-hidden="true">✓</i><div><b>Business rules in code</b><span>Opening hours, last seating, booking window, party limit and seats per slot, loaded from a venue profile.</span></div></li>
+          <li><i class="tick" aria-hidden="true">✓</i><div><b>Read-back and explicit confirmation</b><span>Name spelled out; nothing is saved without a yes.</span></div></li>
+          <li><i class="tick" aria-hidden="true">✓</i><div><b>No double bookings</b><span>Per-slot advisory locks around the seat check and write.</span></div></li>
+        </ul>
+      </article>
+      <article class="ck">
+        <div class="ck-head"><span class="glyph">⟲</span><div><h3>Reliability</h3><p>Degrade gracefully, never drop the call</p></div></div>
+        <ul class="checks">
+          <li><i class="tick" aria-hidden="true">✓</i><div><b>Bounded LLM calls</b><span>10 s timeout, one retry and a server-side model fallback.</span></div></li>
+          <li><i class="tick" aria-hidden="true">✓</i><div><b>Rules fallback</b><span>If Claude fails, the rules interpreter answers and the turn is flagged as degraded.</span></div></li>
+          <li><i class="tick" aria-hidden="true">✓</i><div><b>Failures become handoffs, not crashes</b><span>A voice failure doesn't end the call; a database error hands the caller to staff.</span></div></li>
+        </ul>
+      </article>
+      <article class="ck">
+        <div class="ck-head"><span class="glyph">≡</span><div><h3>Evaluation</h3><p>Every change is measured</p></div></div>
+        <ul class="checks">
+          <li><i class="tick" aria-hidden="true">✓</i><div><b>34 scripted callers in two tiers</b><span>Core and hard cases: corrections, spelled names, spoken times, full slots, conditional requests, transcription mistakes.</span></div></li>
+          <li><i class="tick" aria-hidden="true">✓</i><div><b>Precision, recall and intent metrics</b><span>Per booking detail and per intent, with every misread turn listed.</span></div></li>
+          <li><i class="tick" aria-hidden="true">✓</i><div><b>Runs stored and alerted</b><span>Each run is saved to PostgreSQL and shown on the dashboard; a drop on the core tier raises an alert.</span></div></li>
+        </ul>
+      </article>
+      <article class="ck">
+        <div class="ck-head"><span class="glyph">◉</span><div><h3>Observability &amp; cost</h3><p>Every turn is explainable</p></div></div>
+        <ul class="checks">
+          <li><i class="tick" aria-hidden="true">✓</i><div><b>Per-turn breakdown</b><span>Time and cost for speech-to-text, understanding, booking rules and voice, plus LLM calls, tokens and characters billed.</span></div></li>
+          <li><i class="tick" aria-hidden="true">✓</i><div><b>Metrics dashboard</b><span>Call volume, conversion, latency p50/p95 per step, fast-path, fallback and handoff rates, interruptions, cost per call and evaluation results.</span></div></li>
+          <li><i class="tick" aria-hidden="true">✓</i><div><b>Prometheus and alert rules</b><span>A /metrics endpoint, plus alerts on fallback rate, handoff rate, conversion, slow turns, cost per call and evaluation regressions.</span></div></li>
+        </ul>
+      </article>
+      <article class="ck">
+        <div class="ck-head"><span class="glyph">⛨</span><div><h3>Engineering &amp; security</h3><p>Built to extend</p></div></div>
+        <ul class="checks">
+          <li><i class="tick" aria-hidden="true">✓</i><div><b>Clean architecture</b><span>Ports and adapters, a composition root, a service layer and an event bus; providers swap with one setting.</span></div></li>
+          <li><i class="tick" aria-hidden="true">✓</i><div><b>Tested and typed</b><span>135 tests including PostgreSQL contract tests, Ruff and mypy, and CI with a PostgreSQL service.</span></div></li>
+          <li><i class="tick" aria-hidden="true">✓</i><div><b>Data handling</b><span>Dedicated database role and schema, versioned migrations, phone numbers masked in stored transcripts, bearer-token protection for the API and dashboard.</span></div></li>
+        </ul>
+      </article>
+      <article class="ck todo">
+        <div class="ck-head"><span class="glyph">→</span><div><h3>Next, for live phone traffic</h3><p>The honest gap list</p></div></div>
+        <ul class="checks">
+          <li><i class="tick" aria-hidden="true">○</i><div><b>Telephony</b><span>A Twilio phone line with SMS confirmations and live transfer to staff; today calls run in the browser.</span></div></li>
+          <li><i class="tick" aria-hidden="true">○</i><div><b>Shared call state</b><span>Redis for live calls, so several servers can run and a restart doesn't drop a call.</span></div></li>
+          <li><i class="tick" aria-hidden="true">○</i><div><b>Audio evaluations and caller memory</b><span>Recorded-audio test cases for speech-to-text errors, returning-caller lookup and cancellations.</span></div></li>
+          <li><i class="tick" aria-hidden="true">○</i><div><b>Hardening and compliance</b><span>HTTPS, rate limiting, AI disclosure, recording consent and a data-retention policy.</span></div></li>
+        </ul>
+      </article>
+    </div>
+  </section>
+
+  <!-- Results -->
+  <section class="panel" id="results">
+    <div class="eyebrow">Results</div>
+    <h2 class="sec-title">What the LLM adds, measured</h2>
+    <p class="sec-lede">The same 34 scripted callers, run against the rules interpreter alone and against Claude with the fast path.</p>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Interpreter</th><th>Scenarios booked correctly</th><th>Hard tier</th><th>Detail precision</th><th>Detail recall</th><th>Intent accuracy</th><th>Claude cost per call</th></tr></thead>
+        <tbody>
+          <tr><td>Rules only</td><td>0.765</td><td>0.20</td><td>0.973</td><td>0.885</td><td>0.989</td><td>$0</td></tr>
+          <tr><td>Claude Opus 5.5 + fast path</td><td>1.00</td><td>1.00</td><td>1.00</td><td>1.00</td><td>1.00</td><td>$0.013</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="kv">
+      <div><b>Where Claude matters</b><span>Hard cases such as "quarter to eight", "me, my husband and our two kids" and mid-sentence corrections: 2/10 with rules, 10/10 with Claude.</span></div>
+      <div><b>Weakest detail without the LLM</b><span>Time recall of 0.79 for rules alone, from spoken times like "half past seven".</span></div>
+      <div><b>Known gap</b><span>The evaluation uses typed input, so speech-to-text mistakes aren't measured yet; audio test cases are next.</span></div>
+    </div>
+    <p style="margin-top:26px"><a class="back" href="./#projects">← Back to all projects</a></p>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap"><span>© 2026 Pallavi Sharma</span><a href="./">Portfolio</a></div>
+</footer>
+
+<script>
+(function(){
+  var links=[].slice.call(document.querySelectorAll('#pills a'));
+  var map={};links.forEach(function(a){map[a.getAttribute('href').slice(1)]=a;});
+  if('IntersectionObserver' in window){
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(en){
+        if(en.isIntersecting && map[en.target.id]){
+          links.forEach(function(a){a.classList.remove('active');});
+          map[en.target.id].classList.add('active');
+        }
+      });
+    },{rootMargin:'-40% 0px -55% 0px'});
+    Object.keys(map).forEach(function(id){var s=document.getElementById(id); if(s) io.observe(s);});
+  }
+})();
+</script>
+</body>
+</html>
