@@ -76,6 +76,14 @@ main>*{min-width:0} /* grid items: let wide tables scroll inside their box inste
 .metric b{display:block;font-family:var(--display);font-size:1.45rem;font-weight:800;font-variant-numeric:tabular-nums;line-height:1.2;color:var(--accent)}
 .metric span{font-size:.78rem;color:var(--muted);line-height:1.3;display:block;margin-top:2px}
 .note{font-size:.82rem;color:var(--muted);margin-top:12px}
+.shots{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:22px}
+.shot{margin:0;display:grid;gap:10px;align-content:start}
+.shot a{display:block;border:1px solid var(--rule);border-radius:14px;overflow:hidden;background:var(--panel-2);transition:border-color .15s}
+.shot a:hover{border-color:var(--accent)}
+.shot img{display:block;width:100%;height:auto;aspect-ratio:1400/860;object-fit:contain;object-position:top}
+.shot figcaption{font-size:.88rem;color:var(--muted)}
+.shot figcaption b{display:block;color:var(--ink);font-weight:600;margin-bottom:2px}
+@media (max-width:860px){.shots{grid-template-columns:1fr;max-width:560px}}
 
 /* two-column text */
 .cols{display:grid;grid-template-columns:1fr 1fr;gap:28px;margin-top:24px}
@@ -210,6 +218,27 @@ footer .wrap{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
     </div>
     <p class="note">Measured on a 34-scenario scripted-caller evaluation (24 core, 10 hard) with typed input. In live calls, speech-to-text and voice add their own time, which the console shows per turn.</p>
   </header>
+
+  <!-- Screenshots: one call, in order -->
+  <section class="panel" id="demo">
+    <div class="eyebrow">See it in action</div>
+    <h2 class="sec-title">One booking call, start to finish</h2>
+    <div class="shots">
+      <figure class="shot">
+        <a href="images/restaurant-voice-1.jpg" target="_blank" rel="noopener"><img src="images/restaurant-voice-1.jpg" alt="Caller asks for a table for 5 next Saturday; the agent fills guests and date and asks for a time" width="1400" height="823" loading="lazy"></a>
+        <figcaption><b>1. Gathering details</b>The caller asks for a table for 5 next Saturday. Claude reads the request and the booking panel fills in guests and date.</figcaption>
+      </figure>
+      <figure class="shot">
+        <a href="images/restaurant-voice-2.jpg" target="_blank" rel="noopener"><img src="images/restaurant-voice-2.jpg" alt="Agent reads the booking back with the name spelled out and asks to confirm" width="1400" height="825" loading="lazy"></a>
+        <figcaption><b>2. Reading it back</b>Time and name are answered by the rules fast path, without calling Claude. The agent reads the booking back with the name spelled out.</figcaption>
+      </figure>
+      <figure class="shot">
+        <a href="images/restaurant-voice-3.jpg" target="_blank" rel="noopener"><img src="images/restaurant-voice-3.jpg" alt="Caller confirms; booking is saved with reference VT-62GRHH" width="1400" height="860" loading="lazy"></a>
+        <figcaption><b>3. Booked</b>The caller confirms, the booking is saved with a reference, and every turn shows its time and cost.</figcaption>
+      </figure>
+    </div>
+    <p class="note">Click a screenshot to open it full size.</p>
+  </section>
 
   <!-- Problem / approach -->
   <section class="panel">
