@@ -279,18 +279,24 @@ footer .wrap{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
       </article>
 
       <article class="proj">
-        <div class="proj-top"><span class="when">Payments</span></div>
-        <h3>Agentic Payment Failure Triage</h3>
-        <p class="one">Three agents that work out why a payment failed and how to fix it.</p>
-        <p class="desc">The agents diagnose the failure, pull the relevant card-network rules through RAG and propose remediation. If they aren't confident, they gather more evidence and try again, within a fixed limit and with a deterministic fallback.</p>
-        <a class="proj-link" href="https://github.com/pallavi-sharma18/agentic-payment-triage" target="_blank" rel="noopener">View repo →</a>
-      </article>
-
-      <article class="proj">
         <div class="proj-top"><span class="when">Banking</span></div>
         <h3>BankPilot</h3>
         <p class="one">A digital banking platform with an AI assistant that can't move money on its own.</p>
         <p class="desc">A microservices banking platform for accounts, customers and bill payments, built on Spring Boot, Kafka and OAuth2. On top sits an AI assistant that answers questions, checks balances and prepares payments, but always asks the customer to confirm before any money moves.</p>
+      </article>
+
+      <article class="proj">
+        <div class="proj-top"><span class="when">Hospitality · Real-time voice AI</span></div>
+        <h3>RestaurantVoice AI</h3>
+        <p class="one">A voice agent that answers a restaurant's phone and books tables, hands-free.</p>
+        <p class="desc">Callers talk naturally and can interrupt. Claude reads what they mean, while a state machine and booking service check opening hours and free seats, read the booking back with the name spelled out, and save or change it in PostgreSQL. A rules fast path answers about half of all turns without an LLM call, and every turn's time and cost is measured. It booked 34 of 34 evaluation scenarios correctly.</p>
+        <div class="tags">
+          <span class="tag">Python</span><span class="tag">FastAPI</span><span class="tag">WebSockets</span>
+          <span class="tag">Claude API</span><span class="tag">LangGraph</span><span class="tag">Whisper</span>
+          <span class="tag">ElevenLabs</span><span class="tag">PostgreSQL</span><span class="tag">Prometheus</span>
+          <span class="tag">Docker</span>
+        </div>
+        <a class="proj-link" href="restaurant-voice-ai.html">View case study →</a>
       </article>
 
       <article class="proj">
@@ -308,17 +314,11 @@ footer .wrap{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
       </article>
 
       <article class="proj">
-        <div class="proj-top"><span class="when">Hospitality · Real-time voice AI</span></div>
-        <h3>RestaurantVoice AI</h3>
-        <p class="one">A voice agent that answers a restaurant's phone and books tables, hands-free.</p>
-        <p class="desc">Callers talk naturally and can interrupt. Claude reads what they mean, while a state machine and booking service check opening hours and free seats, read the booking back with the name spelled out, and save or change it in PostgreSQL. A rules fast path answers about half of all turns without an LLM call, and every turn's time and cost is measured. It booked 34 of 34 evaluation scenarios correctly.</p>
-        <div class="tags">
-          <span class="tag">Python</span><span class="tag">FastAPI</span><span class="tag">WebSockets</span>
-          <span class="tag">Claude API</span><span class="tag">LangGraph</span><span class="tag">Whisper</span>
-          <span class="tag">ElevenLabs</span><span class="tag">PostgreSQL</span><span class="tag">Prometheus</span>
-          <span class="tag">Docker</span>
-        </div>
-        <a class="proj-link" href="restaurant-voice-ai.html">View case study →</a>
+        <div class="proj-top"><span class="when">Payments</span></div>
+        <h3>Agentic Payment Failure Triage</h3>
+        <p class="one">Three agents that work out why a payment failed and how to fix it.</p>
+        <p class="desc">The agents diagnose the failure, pull the relevant card-network rules through RAG and propose remediation. If they aren't confident, they gather more evidence and try again, within a fixed limit and with a deterministic fallback.</p>
+        <a class="proj-link" href="https://github.com/pallavi-sharma18/agentic-payment-triage" target="_blank" rel="noopener">View repo →</a>
       </article>
     </div>
   </section>
