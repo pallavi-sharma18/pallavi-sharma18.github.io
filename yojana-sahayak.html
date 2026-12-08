@@ -76,6 +76,21 @@ main>*{min-width:0} /* grid items: let wide tables scroll inside their box inste
 .metric b{display:block;font-family:var(--display);font-size:1.45rem;font-weight:800;font-variant-numeric:tabular-nums;line-height:1.2;color:var(--accent)}
 .metric span{font-size:.78rem;color:var(--muted);line-height:1.3;display:block;margin-top:2px}
 .note{font-size:.82rem;color:var(--muted);margin-top:12px}
+.shots{display:grid;gap:16px;margin-top:22px}
+.shots.wide{grid-template-columns:repeat(2,minmax(0,1fr))}
+.shots.panels{grid-template-columns:repeat(6,minmax(0,1fr));gap:12px}
+.shot{margin:0;display:grid;gap:10px;align-content:start}
+.shot a{display:block;border:1px solid var(--rule);border-radius:14px;overflow:hidden;background:var(--panel-2);transition:border-color .15s}
+.shot a:hover{border-color:var(--accent)}
+.shot img{display:block;width:100%;height:auto;object-fit:contain;object-position:top}
+.shots.wide img{aspect-ratio:1400/681}
+.shots.panels img{aspect-ratio:3/4}
+.shot figcaption{font-size:.88rem;color:var(--muted)}
+.shots.panels figcaption{font-size:.8rem}
+.shot figcaption b{display:block;color:var(--ink);font-weight:600;margin-bottom:2px}
+@media (max-width:960px){.shots.panels{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (max-width:720px){.shots.wide{grid-template-columns:1fr}}
+@media (max-width:520px){.shots.panels{grid-template-columns:repeat(2,minmax(0,1fr))}}
 
 /* two-column text */
 .cols{display:grid;grid-template-columns:1fr 1fr;gap:28px;margin-top:24px}
@@ -194,6 +209,49 @@ footer .wrap{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
     </div>
     <p class="note">Measured on a 175-query golden set built from the real documents (all 5 languages). Not an official government service.</p>
   </header>
+
+  <!-- Screenshots: one question, in order -->
+  <section class="panel" id="demo">
+    <div class="eyebrow">See it in action</div>
+    <h2 class="sec-title">One question, answered and explained</h2>
+    <div class="shots wide">
+      <figure class="shot">
+        <a href="images/yojana-1.jpg" target="_blank" rel="noopener"><img src="images/yojana-1.jpg" alt="A Hindi question about Atal Pension Yojana answered in Hindi with citations, next to the answer analysis overview" width="1400" height="655" loading="lazy"></a>
+        <figcaption><b>1. The answer</b>A question in Hindi about Atal Pension Yojana, answered in Hindi with a citation on every fact.</figcaption>
+      </figure>
+      <figure class="shot">
+        <a href="images/yojana-2.jpg" target="_blank" rel="noopener"><img src="images/yojana-2.jpg" alt="Sources listed with page numbers and download dates, next to the question understanding and retrieval panels" width="1400" height="681" loading="lazy"></a>
+        <figcaption><b>2. Sources and understanding</b>Each source shows its page and date. The panel shows the detected language and intent.</figcaption>
+      </figure>
+    </div>
+    <div class="shots panels">
+      <figure class="shot">
+        <a href="images/yojana-3.jpg" target="_blank" rel="noopener"><img src="images/yojana-3.jpg" alt="Search and retrieval: hybrid dense and BM25 search, best match 0.973" width="642" height="908" loading="lazy"></a>
+        <figcaption><b>3. Search &amp; retrieval</b>Hybrid search, then reranking</figcaption>
+      </figure>
+      <figure class="shot">
+        <a href="images/yojana-4.jpg" target="_blank" rel="noopener"><img src="images/yojana-4.jpg" alt="Context sent to Claude: 5 passages, 2,902 of 4,000 tokens" width="642" height="948" loading="lazy"></a>
+        <figcaption><b>4. Context sent</b>Passages within a token budget</figcaption>
+      </figure>
+      <figure class="shot">
+        <a href="images/yojana-5.jpg" target="_blank" rel="noopener"><img src="images/yojana-5.jpg" alt="Answer generation: passed on the first try, all five sources cited" width="682" height="606" loading="lazy"></a>
+        <figcaption><b>5. Answer generation</b>Every passage sent was cited</figcaption>
+      </figure>
+      <figure class="shot">
+        <a href="images/yojana-6.jpg" target="_blank" rel="noopener"><img src="images/yojana-6.jpg" alt="Quality checks: evidence, citations, numbers, language, personal data and source dates" width="664" height="894" loading="lazy"></a>
+        <figcaption><b>6. Quality checks</b>Citations and numbers verified</figcaption>
+      </figure>
+      <figure class="shot">
+        <a href="images/yojana-7.jpg" target="_blank" rel="noopener"><img src="images/yojana-7.jpg" alt="Time breakdown by step, 16.06 seconds in total" width="724" height="892" loading="lazy"></a>
+        <figcaption><b>7. Time breakdown</b>Where every second went</figcaption>
+      </figure>
+      <figure class="shot">
+        <a href="images/yojana-8.jpg" target="_blank" rel="noopener"><img src="images/yojana-8.jpg" alt="Cost and tokens for each Claude call, 0.0358 dollars in total" width="656" height="512" loading="lazy"></a>
+        <figcaption><b>8. Cost &amp; tokens</b>Every Claude call, priced</figcaption>
+      </figure>
+    </div>
+    <p class="note">Click a screenshot to open it full size.</p>
+  </section>
 
   <!-- Problem / approach -->
   <section class="panel">
