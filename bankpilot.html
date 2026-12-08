@@ -1,0 +1,550 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>BankPilot · Java Microservices + Agentic AI Banking · Pallavi Sharma</title>
+<meta name="description" content="Case study: a Java and Spring Boot banking platform with Kafka, OAuth2 and an MCP-based AI assistant that needs customer confirmation before any money moves.">
+<style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font-family:system-ui,sans-serif;font-size:14px}img{max-width:100%}[hidden]{display:none!important}</style>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;700;800&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* Same design system as the portfolio: pale sky ground, white panels, sky for markers, sunflower for highlights. */
+:root{
+  --bg:#EDF6FC; --panel:#FFFFFF; --panel-2:#F4F9FD; --ink:#0E2233; --muted:#52687A; --rule:#D5E6F2;
+  --accent:#0A74B3; --accent-ink:#FFFFFF; --accent-soft:#DDF1FC;
+  --sky:#3DB5EE; --sky-ink:#0B1D2B;
+  --gold:#FFC83D; --gold-ink:#1F1A06; --amber:#8A6100; --amber-soft:#FFF3CC;
+  --shadow:0 1px 2px rgba(14,34,51,.04),0 8px 24px rgba(14,34,51,.07);
+  --display:"Manrope","Segoe UI",system-ui,sans-serif;
+  --body:"Inter","Segoe UI",system-ui,sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#08131D; --panel:#0F1E2B; --panel-2:#142636; --ink:#E5F1F9; --muted:#93A9BA; --rule:#213547;
+  --accent:#6CCBF5; --accent-ink:#08131D; --accent-soft:#133147;
+  --sky:#4FC0F2; --sky-ink:#08131D;
+  --gold:#FFD45C; --gold-ink:#1F1A06; --amber:#FFD45C; --amber-soft:#3A3112;
+  --shadow:0 1px 2px rgba(0,0,0,.3),0 8px 24px rgba(0,0,0,.28); color-scheme:dark}}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:84px}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:16px;line-height:1.65}
+a{color:var(--accent)}
+a:focus-visible,button:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius:8px}
+h1,h2,h3,h4{font-family:var(--display);line-height:1.15;text-wrap:balance;margin:0;letter-spacing:-.015em}
+p{margin:0}
+.wrap{max-width:1120px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+
+/* nav */
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--bg)}
+.navbar{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.navbar .wrap{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-block:12px}
+.logo{display:flex;align-items:center;gap:8px;font-family:var(--display);font-weight:800;color:var(--ink);text-decoration:none;white-space:nowrap}
+.logo i{width:8px;height:8px;border-radius:50%;background:var(--gold)}
+.pills{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;min-width:0}
+.pills::-webkit-scrollbar{display:none}
+.pills a{font-size:.88rem;font-weight:500;color:var(--muted);text-decoration:none;padding:7px 14px;border-radius:999px;white-space:nowrap;transition:background .2s,color .2s}
+.pills a:hover{color:var(--ink)}
+.pills a.active{background:var(--ink);color:var(--bg)}
+.nav-cta{font-family:var(--display);font-weight:700;font-size:.9rem;background:var(--gold);color:var(--gold-ink);text-decoration:none;padding:9px 16px;border-radius:999px;white-space:nowrap}
+@media (max-width:720px){.logo span{display:none}}
+
+/* panels */
+main{display:grid;gap:20px;padding-block:12px 40px}
+.panel{background:var(--panel);border:1px solid var(--rule);border-radius:24px;box-shadow:var(--shadow);padding:clamp(22px,4vw,44px);min-width:0}
+main>*{min-width:0} /* grid items: let wide tables scroll inside their box instead of stretching the page */
+.eyebrow{display:flex;align-items:center;gap:10px;font-family:var(--mono);font-size:.72rem;letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}
+.eyebrow::before{content:"";width:22px;height:3px;background:var(--gold);border-radius:2px}
+.sec-title{font-size:clamp(1.6rem,3.2vw,2.15rem);font-weight:800;margin-top:12px}
+.sec-lede{color:var(--muted);margin-top:10px;max-width:46em}
+
+/* hero */
+.hero{position:relative;overflow:hidden}
+.hero::after{content:"";position:absolute;top:0;left:0;right:0;height:3px;background:linear-gradient(90deg,var(--sky),var(--sky) 55%,var(--gold))}
+.hero h1{font-size:clamp(2.1rem,5vw,3.2rem);font-weight:800;margin-top:12px}
+.hero h1 em{font-style:normal;color:var(--accent)}
+.hero .tagline{color:var(--muted);font-size:1.08rem;margin-top:14px;max-width:46em}
+.facts{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
+.facts span{font-size:.84rem;padding:5px 12px;border-radius:999px;background:var(--panel-2);border:1px solid var(--rule);color:var(--muted)}
+.facts span.on{color:var(--amber);background:var(--amber-soft);border-color:transparent}
+.metrics{display:grid;grid-template-columns:repeat(6,1fr);gap:10px;margin-top:26px}
+@media (max-width:960px){.metrics{grid-template-columns:repeat(3,1fr)}}
+@media (max-width:520px){.metrics{grid-template-columns:repeat(2,1fr)}}
+.metric{background:var(--panel-2);border:1px solid var(--rule);border-radius:14px;padding:12px 14px}
+.metric b{display:block;font-family:var(--display);font-size:1.45rem;font-weight:800;font-variant-numeric:tabular-nums;line-height:1.2;color:var(--accent)}
+.metric span{font-size:.78rem;color:var(--muted);line-height:1.3;display:block;margin-top:2px}
+.note{font-size:.82rem;color:var(--muted);margin-top:12px}
+.shots{display:grid;gap:16px;margin-top:22px}
+.shots.wide{grid-template-columns:repeat(2,minmax(0,1fr))}
+.shots.panels{grid-template-columns:repeat(6,minmax(0,1fr));gap:12px}
+.shot{margin:0;display:grid;gap:10px;align-content:start}
+.shot a{display:block;border:1px solid var(--rule);border-radius:14px;overflow:hidden;background:var(--panel-2);transition:border-color .15s}
+.shot a:hover{border-color:var(--accent)}
+.shot img{display:block;width:100%;height:auto;object-fit:contain;object-position:top}
+.shots.wide img{aspect-ratio:1400/681}
+.shots.panels img{aspect-ratio:3/4}
+.shot figcaption{font-size:.88rem;color:var(--muted)}
+.shots.panels figcaption{font-size:.8rem}
+.shot figcaption b{display:block;color:var(--ink);font-weight:600;margin-bottom:2px}
+@media (max-width:960px){.shots.panels{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (max-width:720px){.shots.wide{grid-template-columns:1fr}}
+@media (max-width:520px){.shots.panels{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* two-column text */
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:28px;margin-top:24px}
+@media (max-width:860px){.cols{grid-template-columns:1fr}}
+.box{background:var(--panel-2);border:1px solid var(--rule);border-radius:18px;padding:22px;display:grid;gap:10px;align-content:start}
+.box h3{font-size:1.08rem}
+.box p,.box li{color:var(--muted);font-size:.95rem}
+.box ul{margin:0;padding-left:1.1em;display:grid;gap:6px}
+.box li::marker{color:var(--accent)}
+.box b{color:var(--ink);font-weight:600}
+
+/* architecture flow */
+.flow-title{font-family:var(--display);font-weight:700;font-size:1.05rem;margin:30px 0 4px;display:flex;align-items:center;gap:10px}
+.flow-title small{font-family:var(--body);font-weight:400;color:var(--muted);font-size:.86rem}
+.flow{list-style:none;margin:14px 0 0;padding:0;display:grid;gap:0;counter-reset:step}
+.flow li{display:grid;grid-template-columns:42px 1fr;gap:14px;position:relative;padding-bottom:16px}
+.flow li:not(:last-child)::before{content:"";position:absolute;left:20px;top:40px;bottom:0;width:2px;background:var(--rule)}
+.flow .num{counter-increment:step;width:42px;height:42px;border-radius:12px;display:grid;place-items:center;background:var(--accent-soft);color:var(--accent);font-family:var(--mono);font-weight:500;font-size:.9rem;z-index:1}
+.flow .num::before{content:counter(step,decimal-leading-zero)}
+.flow .card{background:var(--panel-2);border:1px solid var(--rule);border-radius:14px;padding:12px 16px}
+.flow .card b{font-family:var(--display);font-weight:700;display:block}
+.flow .card span{color:var(--muted);font-size:.92rem;display:block;margin-top:2px}
+.flow .card .branch{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.pill{font-family:var(--mono);font-size:.72rem;padding:2px 8px;border-radius:6px;background:var(--panel);border:1px solid var(--rule);color:var(--muted)}
+.pill.hot{background:var(--amber-soft);color:var(--amber);border-color:transparent}
+.pill.ok{background:var(--accent-soft);color:var(--accent);border-color:transparent}
+
+/* decisions */
+.decisions{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:26px}
+@media (max-width:860px){.decisions{grid-template-columns:1fr}}
+.dec{background:var(--panel-2);border:1px solid var(--rule);border-radius:16px;padding:20px;display:grid;gap:8px;align-content:start}
+.dec h3{font-size:1.02rem}
+.dec p{color:var(--muted);font-size:.93rem}
+.dec .why{font-family:var(--mono);font-size:.76rem;color:var(--accent);line-height:1.5}
+
+/* stack */
+.stack{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-top:26px}
+@media (max-width:980px){.stack{grid-template-columns:repeat(2,1fr)}}
+@media (max-width:520px){.stack{grid-template-columns:1fr}}
+.layer{background:var(--panel-2);border:1px solid var(--rule);border-radius:16px;padding:18px;display:grid;gap:12px;align-content:start}
+.layer-head{display:flex;align-items:center;gap:10px}
+.glyph{width:30px;height:30px;border-radius:8px;display:grid;place-items:center;background:var(--accent-soft);color:var(--accent);font-family:var(--mono);font-size:.85rem;font-weight:500;flex:none}
+.layer h3{font-size:.98rem}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{font-size:.8rem;padding:3px 10px;border-radius:999px;background:var(--panel);border:1px solid var(--rule);color:var(--ink)}
+
+/* checklist */
+.ck-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:26px}
+@media (max-width:860px){.ck-grid{grid-template-columns:1fr}}
+.ck{background:var(--panel-2);border:1px solid var(--rule);border-radius:18px;padding:22px;display:grid;gap:14px;align-content:start;min-width:0}
+.ck-head{display:flex;align-items:center;gap:12px}
+.ck-head .glyph{width:38px;height:38px;border-radius:10px;font-size:1rem}
+.ck-head h3{font-size:1.12rem}
+.ck-head p{color:var(--muted);font-size:.86rem;margin-top:2px}
+.checks{list-style:none;margin:0;padding:0;display:grid;gap:0}
+.checks li{display:grid;grid-template-columns:22px 1fr;gap:12px;padding:11px 0;border-top:1px solid var(--rule)}
+.checks li:first-child{border-top:0;padding-top:0}
+.tick{width:22px;height:22px;border-radius:6px;background:var(--sky);color:var(--sky-ink);display:grid;place-items:center;font-size:.78rem;font-weight:700;margin-top:1px;font-style:normal}
+.checks b{font-family:var(--display);font-weight:700;display:block;line-height:1.3}
+.checks span{color:var(--muted);font-size:.9rem;line-height:1.5}
+
+/* results table */
+.table-wrap{overflow-x:auto;margin-top:22px;max-width:100%;min-width:0}
+table{width:100%;border-collapse:collapse;font-size:.92rem;min-width:560px}
+th,td{padding:10px 8px;border-bottom:1px solid var(--rule);text-align:right}
+th:first-child,td:first-child{text-align:left}
+thead th{font-family:var(--mono);font-size:.7rem;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);font-weight:500}
+td{font-variant-numeric:tabular-nums}
+tbody tr:last-child td{font-weight:700}
+.kv{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:18px}
+@media (max-width:760px){.kv{grid-template-columns:1fr}}
+.kv div{background:var(--panel-2);border:1px solid var(--rule);border-radius:14px;padding:14px 16px}
+.kv b{font-family:var(--display);display:block}
+.kv span{color:var(--muted);font-size:.9rem}
+
+.back{display:inline-flex;align-items:center;gap:8px;font-family:var(--display);font-weight:700;text-decoration:none;font-size:.95rem}
+footer{padding-block:8px 32px;color:var(--muted);font-size:.84rem}
+footer .wrap{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.svc th,.svc td{text-align:left}.svc tbody tr:last-child td{font-weight:400}.svc td:first-child{font-weight:600;white-space:nowrap}
+/* BankPilot additions */
+.flow .card span b{display:inline;font-family:inherit;font-weight:600;color:var(--ink)}
+.shots.diagrams{grid-template-columns:repeat(3,minmax(0,1fr))}
+.shots.diagrams img{aspect-ratio:4/3;object-fit:cover;object-position:top left}
+@media (max-width:960px){.shots.diagrams{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:520px){.shots.diagrams{grid-template-columns:1fr}}
+.states{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:12px}
+.states .arrow{color:var(--muted);font-family:var(--mono);font-size:.8rem}
+.evo{list-style:none;margin:24px 0 0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;counter-reset:evo}
+@media (max-width:960px){.evo{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:560px){.evo{grid-template-columns:1fr}}
+.evo li{background:var(--panel-2);border:1px solid var(--rule);border-radius:14px;padding:14px 16px;display:grid;gap:4px;align-content:start}
+.evo li::before{counter-increment:evo;content:counter(evo,decimal-leading-zero);font-family:var(--mono);font-size:.72rem;color:var(--accent)}
+.evo b{font-family:var(--display);font-weight:700;line-height:1.3}
+.evo span{color:var(--muted);font-size:.9rem;line-height:1.5}
+.evo code,.box code,.dec code,.checks code,.card code{font-family:var(--mono);font-size:.82em;color:var(--ink);background:var(--panel);border:1px solid var(--rule);border-radius:5px;padding:0 4px}
+</style>
+</head>
+<body>
+<nav class="navbar" aria-label="Sections">
+  <div class="wrap">
+    <a class="logo" href="./"><i></i><span>Pallavi Sharma</span></a>
+    <div class="pills" id="pills">
+      <a href="#overview">Overview</a>
+      <a href="#architecture">Architecture</a>
+      <a href="#java">Java backend</a>
+      <a href="#ai">AI layer</a>
+      <a href="#decisions">Design</a>
+      <a href="#checklist">Production checklist</a>
+    </div>
+    <a class="nav-cta" href="./#projects">← Portfolio</a>
+  </div>
+</nav>
+
+<main class="wrap" id="top">
+  <!-- Hero -->
+  <header class="panel hero" id="overview">
+    <div class="eyebrow">Case study · Java microservices + agentic AI</div>
+    <h1>BankPilot: <em>a banking assistant that can't move money on its own</em></h1>
+    <p class="tagline">A digital banking platform built in Java with Spring Boot, Kafka and OAuth2, covering customers, accounts, billers, bill payments and ISO 20022 settlement. On top of it sits an AI assistant, built with Spring AI and the Model Context Protocol, that answers policy questions, checks balances and prepares payments. Every payment still needs the customer's explicit confirmation, and the bank's own services enforce it.</p>
+    <div class="facts">
+      <span class="on">Java 21 · Spring Boot 3.3 · Spring AI 1.1</span>
+      <span>Kafka (KRaft) · PostgreSQL + pgvector</span>
+      <span>Auth0 · OAuth2 · JWT</span>
+      <span>Claude Opus 5.5 + Haiku 5.5</span>
+      <span>MCP server and client</span>
+    </div>
+    <div class="metrics">
+      <div class="metric"><b>7</b><span>banking microservices</span></div>
+      <div class="metric"><b>3</b><span>shared Spring Boot starters</span></div>
+      <div class="metric"><b>9</b><span>AI modules, built one on top of another</span></div>
+      <div class="metric"><b>7</b><span>bank APIs exposed as MCP tools</span></div>
+      <div class="metric"><b>9</b><span>Kafka topics in the bill-pay saga</span></div>
+      <div class="metric"><b>~560</b><span>Java classes in one Maven build</span></div>
+    </div>
+  </header>
+
+  <!-- Problem / approach -->
+  <section class="panel">
+    <div class="eyebrow">The problem</div>
+    <h2 class="sec-title">An assistant that's useful, without the power to act alone</h2>
+    <div class="cols">
+      <div class="box">
+        <h3>Why it's hard</h3>
+        <ul>
+          <li>A bill payment touches several systems: the account balance, the biller registry, a clearing partner and a settlement file. Each one can fail or answer late.</li>
+          <li>The same request can arrive twice, and a Kafka message can be delivered twice. Neither may <b>charge the customer twice</b>.</li>
+          <li>An LLM can invent an account number or an amount, misread "maybe" as "yes", or be talked into ignoring its rules.</li>
+          <li>A customer must only ever see <b>their own</b> accounts and the policies they're allowed to read.</li>
+        </ul>
+      </div>
+      <div class="box">
+        <h3>What I built</h3>
+        <ul>
+          <li>An <b>event-driven payment saga</b> with holds, an outbox, idempotent consumers, retries and a dead-letter queue, ending in ISO 20022 pain.001 / pain.002 files.</li>
+          <li><b>Zero-trust security</b>: every service validates the Auth0 JWT itself and checks that the caller owns the record.</li>
+          <li>An AI assistant that reaches the bank <b>only through MCP tools</b>. Payments go through prepare, then confirm, with a single-use token.</li>
+          <li><b>Deterministic code first, the LLM second</b>: rules route most messages, and every value the model extracts is checked before it's used.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- Architecture -->
+  <section class="panel" id="architecture">
+    <div class="eyebrow">Architecture</div>
+    <h2 class="sec-title">Two paths: the payment saga and the AI request</h2>
+    <p class="sec-lede">The banking core works without any AI. The assistant is one more client of it, and it holds no more power than the customer it acts for.</p>
+
+    <div class="flow-title">Paying a bill <small>Spring Boot · Kafka · asynchronous</small></div>
+    <ol class="flow">
+      <li><span class="num" aria-hidden="true"></span><div class="card"><b>Accept the request</b><span><code>POST /api/v1/payments</code> with an <code>Idempotency-Key</code>. A SHA-256 fingerprint of the body catches the same key reused with a different payload (409). The caller gets <b>202 Accepted</b> and a status URL straight away.</span></div></li>
+      <li><span class="num" aria-hidden="true"></span><div class="card"><b>Reserve the funds</b><span>The Payment Orchestrator validates the biller over Feign and places a <b>hold</b> in Account Service. Available balance = ledger balance − active holds. Holds expire on their own if nothing settles them.</span></div></li>
+      <li><span class="num" aria-hidden="true"></span><div class="card"><b>Transactional outbox</b><span>The payment row (<code>FUNDS_HELD</code>) and an outbox row are written in one database transaction. A scheduled publisher relays pending rows to <code>billpay.requested</code>, keyed by <code>paymentId</code> so each payment's events stay in order.</span></div></li>
+      <li><span class="num" aria-hidden="true"></span><div class="card"><b>Batch</b><span>The Bill Pay Worker adds payments to an open batch and emits <code>bill.batch.ready</code> when it reaches the threshold.</span></div></li>
+      <li><span class="num" aria-hidden="true"></span><div class="card"><b>Settle</b><span>Settlement Service builds one ISO 20022 <b>pain.001</b> file per batch and uploads it to the (simulated) clearing partner. Failures get retry tickets with backoff and jitter, then the dead-letter topic.</span>
+        <div class="branch"><span class="pill ok">bill.batch.retry</span><span class="pill hot">bill.batch.dlq after max retries</span></div></div></li>
+      <li><span class="num" aria-hidden="true"></span><div class="card"><b>Finish or compensate</b><span>A <b>pain.002</b> status report arrives on <code>central1.pain002</code>. The Orchestrator either releases the hold and debits the account, or only releases the hold. Consumers record each event ID, so a redelivered message changes nothing.</span>
+        <div class="states"><span class="pill">FUNDS_HELD</span><span class="arrow">→</span><span class="pill">BATCHED</span><span class="arrow">→</span><span class="pill">SUBMITTED</span><span class="arrow">→</span><span class="pill ok">POSTED</span><span class="arrow">|</span><span class="pill hot">FAILED · hold released</span></div></div></li>
+    </ol>
+
+    <div class="flow-title">Asking the assistant <small>Spring AI · MCP · per message</small></div>
+    <ol class="flow">
+      <li><span class="num" aria-hidden="true"></span><div class="card"><b>Authenticate &amp; guard the input</b><span>The agent is an OAuth2 resource server. Input guardrails check length and hygiene, and a prompt-injection guard blocks "ignore previous instructions", "reveal your system prompt", "skip confirmation" and similar.</span></div></li>
+      <li><span class="num" aria-hidden="true"></span><div class="card"><b>Route</b><span>A deterministic router answers what keywords can settle: confirmations, balance, transactions, profile, payment status, bill pay, greetings. Only unclear messages reach the Claude route classifier, with a rule-based fallback if it fails.</span>
+        <div class="branch"><span class="pill ok">TOOL</span><span class="pill ok">WORKFLOW</span><span class="pill">DIRECT · capability questions only</span><span class="pill hot">REFUSE</span></div></div></li>
+      <li><span class="num" aria-hidden="true"></span><div class="card"><b>Extract and check the arguments</b><span>A fast Haiku model extracts tool arguments into a Java record. They are then normalised, <b>grounded</b> (each value must appear in what the user actually wrote) and validated against the tool's contract.</span></div></li>
+      <li><span class="num" aria-hidden="true"></span><div class="card"><b>Call the tool over MCP</b><span>The MCP client forwards the user's own JWT. The MCP server checks the tool's policy, the caller's role and record ownership, then calls the bank services through Feign, relaying the token.</span></div></li>
+      <li><span class="num" aria-hidden="true"></span><div class="card"><b>Confirm before money moves</b><span><code>prepareBillPay</code> returns a confirmation token. The assistant reads the payment back. Only a clear "yes", checked by a confirmation classifier, leads to <code>confirmBillPay</code>, which consumes the token.</span>
+        <div class="branch"><span class="pill hot">token: single use · expires · same tool · same customer</span></div></div></li>
+      <li><span class="num" aria-hidden="true"></span><div class="card"><b>Guard the output &amp; audit</b><span>Internal IDs and confirmation tokens are removed, and long account numbers masked. The route, tool, actor, correlation ID and outcome are written to a structured audit log.</span></div></li>
+    </ol>
+  </section>
+
+  <!-- Java backend -->
+  <section class="panel" id="java">
+    <div class="eyebrow">Java backend</div>
+    <h2 class="sec-title">The banking core: Spring Boot microservices</h2>
+    <p class="sec-lede">Seven services with a database each, three shared libraries packaged as Spring Boot starters, and one Maven multi-module build.</p>
+    <div class="table-wrap">
+      <table class="svc">
+        <thead><tr><th>Service</th><th>Responsibility</th><th>Key techniques</th></tr></thead>
+        <tbody>
+          <tr><td>AuthUser</td><td>Sign-up: creates the Auth0 user and assigns a role</td><td>Auth0 Management API, cached M2M token</td></tr>
+          <tr><td>Customer Service</td><td>Customer records and KYC status</td><td>JPA, MapStruct, <code>If-Match</code> versioning</td></tr>
+          <tr><td>Account Service</td><td>Accounts, balances, holds, debits, credits, ledger</td><td><code>@Version</code>, Specifications, scheduled hold expiry</td></tr>
+          <tr><td>Biller Service</td><td>Biller registry and validation</td><td>Pagination, Feign</td></tr>
+          <tr><td>Payment Orchestrator</td><td>Owns payment state and the saga</td><td>Outbox, idempotent consumers, M2M Feign</td></tr>
+          <tr><td>Bill Pay Worker</td><td>Groups payments into batches</td><td>Kafka, threshold batching</td></tr>
+          <tr><td>Settlement Service</td><td>pain.001 files, retries, pain.002 handling</td><td>Retry tickets, DLQ, ISO 20022</td></tr>
+          <tr><td>commons-*</td><td>DTOs and errors, JWT security, observability</td><td>Custom auto-configuration</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="cols">
+      <div class="box">
+        <h3>Modern Java</h3>
+        <ul>
+          <li><b>Records</b> for every DTO, event and LLM decision (about 114 of them), immutable by default.</li>
+          <li><b>Enums as state machines</b>: <code>PaymentState</code>, <code>HoldStatus</code>, <code>SettlementStatus</code>, with <code>switch</code> expressions.</li>
+          <li><b>BigDecimal</b> for all money, compared with <code>compareTo</code>; <code>java.time</code> with an injected <code>Clock</code> so time-based logic is testable.</li>
+          <li>Generics for typed LLM calls: <code>&lt;T&gt; T call(prompt, input, Class&lt;T&gt;)</code>.</li>
+          <li>A runtime exception hierarchy mapped to one error contract by a global <code>@RestControllerAdvice</code>.</li>
+        </ul>
+      </div>
+      <div class="box">
+        <h3>Spring Boot</h3>
+        <ul>
+          <li><b>Custom starters</b>: <code>@AutoConfiguration</code> with <code>@ConditionalOnMissingBean</code>, so each service gets security and logging by adding one dependency, and can still override it.</li>
+          <li>Typed <code>@ConfigurationProperties</code> records, profiles per environment, secrets from environment variables.</li>
+          <li>A <code>BeanPostProcessor</code> that adjusts Spring AI's auto-configured model defaults.</li>
+          <li><code>@Scheduled</code> jobs for the outbox relay and hold expiry; Actuator health endpoints.</li>
+        </ul>
+      </div>
+      <div class="box">
+        <h3>Data &amp; transactions</h3>
+        <ul>
+          <li><b>Optimistic locking</b> with <code>@Version</code>, exposed over HTTP as <code>ETag</code> / <code>If-Match</code> (428 if missing, 412 on mismatch).</li>
+          <li>Unique constraints as the last line of defence for idempotency keys, processed events and retry attempts.</li>
+          <li>JPA Specifications for filtered, paged transaction history; native SQL where JPA fits badly.</li>
+          <li>PostgreSQL <code>tsvector</code> + GIN and <code>pgvector</code> for the policy search.</li>
+        </ul>
+      </div>
+      <div class="box">
+        <h3>Security &amp; observability</h3>
+        <ul>
+          <li>Each service is an <b>OAuth2 resource server</b>: JWKS signature check, a custom audience validator, scopes mapped to authorities, <code>@PreAuthorize</code>.</li>
+          <li><b>Object-level authorisation</b>: the customer ID in the token must own the account (prevents IDOR).</li>
+          <li><b>Token relay</b> for calls a user started; <b>client credentials</b> for calls a Kafka consumer makes, where there is no user.</li>
+          <li>A correlation ID filter puts <code>X-Request-Id</code> into MDC and forwards it through Feign and the MCP hop, so one payment can be traced across services.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- AI layer -->
+  <section class="panel" id="ai">
+    <div class="eyebrow">AI layer</div>
+    <h2 class="sec-title">Nine modules, each adding one capability</h2>
+    <p class="sec-lede">I built the assistant in steps, so each concept stands on its own and can be tested on its own. Every module is a Spring Boot application using Spring AI.</p>
+    <ol class="evo">
+      <li><b>Spring AI POC</b><span>First <code>ChatClient</code> call, model wiring and sampling defaults.</span></li>
+      <li><b>Eval harness</b><span>A prompt library and an eval runner with rule-based scoring: must cite, must refuse, must say "no policy found". Each case runs several times to catch flaky answers.</span></li>
+      <li><b>Policy RAG</b><span>Structural chunking, pgvector plus Postgres full-text hybrid search, permission and validity filters, a relevance gate and citation checks.</span></li>
+      <li><b>MCP server</b><span>Seven bank operations as <code>@McpTool</code>s over Streamable HTTP, with risk policies, roles, ownership checks, confirmation tokens and audit.</span></li>
+      <li><b>Gateway agent</b><span>MCP client and LLM gateway: hybrid routing, argument extraction, validation and confirmation.</span></li>
+      <li><b>Memory agent</b><span>Multi-turn slot filling: asks for what's missing and carries on with the same tool, or switches safely if the user changes topic.</span></li>
+      <li><b>Context recovery</b><span>Long-term action memory in Postgres. Offers "use the same account as last time?" with the number masked, and reuses it only if the user agrees.</span></li>
+      <li><b>Guardrails &amp; workflows</b><span>Input, intent, tool and output guardrails, plus fixed workflows for bill payment and the daily account summary.</span></li>
+      <li><b>Multi-agent</b><span>A router splits a message into tasks for Account, Payment, Risk and Support agents, each limited to its own tools, run in sequence.</span></li>
+    </ol>
+    <div class="cols">
+      <div class="box">
+        <h3>Spring AI &amp; models</h3>
+        <ul>
+          <li><b>Two models by job</b>: Claude Opus 5.5 for routing decisions, Claude Haiku 5.5 as the cheaper, faster argument extractor. Two <code>ChatClient</code> beans.</li>
+          <li><b>Structured output</b> into Java records (<code>RouteDecision</code>, <code>ToolIntentDecision</code>), with a JSON repair step and fallback classifiers if parsing fails.</li>
+          <li>Prompts are versioned files on the classpath, loaded and rendered with variables, so they're reviewed like code.</li>
+          <li>Multiple providers behind one abstraction: Anthropic for the agents, OpenAI for RAG answers and embeddings.</li>
+        </ul>
+      </div>
+      <div class="box">
+        <h3>RAG over bank policies</h3>
+        <ul>
+          <li>Markdown chunked by heading, with deterministic chunk IDs and content hashes, so re-ingesting a document is idempotent.</li>
+          <li>Each chunk carries sensitivity, allowed scopes and effective dates. <b>Permission and validity filters run before the model sees anything.</b></li>
+          <li>Hybrid search (vector + <code>ts_rank</code>) with weighted fusion and reranking; below a 0.45 relevance score it answers "no policy found" without calling the model.</li>
+          <li>Every sentence must cite a real snippet (<code>[C1]</code>), or the answer is marked as unverified. RAG is also an MCP tool, so agents get the same governed search.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- Design decisions -->
+  <section class="panel" id="decisions">
+    <div class="eyebrow">Design decisions</div>
+    <h2 class="sec-title">Trade-offs I made on purpose</h2>
+    <div class="decisions">
+      <article class="dec"><h3>Outbox instead of sending to Kafka in the transaction</h3><p>Writing to the database and to Kafka are two separate systems; one can succeed while the other fails. The outbox row commits with the payment, and a relay publishes it afterwards.</p><span class="why">dual-write problem solved · duplicate publish handled by idempotent consumers</span></article>
+      <article class="dec"><h3>Hold first, debit only on pain.002</h3><p>Money is reserved when the customer pays, but only taken when the clearing partner confirms. A failure simply releases the hold: the saga's compensation step.</p><span class="why">reservation vs settlement finality · holds auto-expire</span></article>
+      <article class="dec"><h3>A governed pipeline, not an autonomous agent loop</h3><p>The application, not the model, decides which tool runs and when. For banking, predictable and auditable steps matter more than open-ended autonomy.</p><span class="why">routes: DIRECT · TOOL · WORKFLOW · REFUSE</span></article>
+      <article class="dec"><h3>The MCP server is the real security boundary</h3><p>The agent checks permissions too, but the MCP server never trusts it: it re-checks roles, ownership and the confirmation token on every call, using the customer's own JWT.</p><span class="why">no shared super-token · user identity flows end to end</span></article>
+      <article class="dec"><h3>Deterministic routing before the LLM</h3><p>Keyword rules handle the common intents; the classifier only sees what they can't settle. Cheaper, faster and testable, with a fallback when the model is down.</p><span class="why">rules → Claude classifier → rule-based fallback</span></article>
+      <article class="dec"><h3>Every extracted value must be in the user's message</h3><p>The grounding validator rejects any account number, amount or ID the model produced that the user never wrote, before contract validation even starts.</p><span class="why">stops invented account numbers and amounts</span></article>
+      <article class="dec"><h3>Bill payment is always a workflow</h3><p>It's never a single direct tool call: prepare, read back, explicit yes, then confirm. Multi-agent requests keep this: only the payment part waits for confirmation.</p><span class="why">token: single use · TTL · tool match · actor match</span></article>
+      <article class="dec"><h3>Memory stores only stable context</h3><p>Long-term memory keeps things like the usual account or biller, never amounts or confirmations, and asks before reusing them.</p><span class="why">masked suggestion · accept / reject / ignore</span></article>
+    </div>
+  </section>
+
+  <!-- Design docs -->
+  <section class="panel" id="docs">
+    <div class="eyebrow">Design docs</div>
+    <h2 class="sec-title">Every flow has a sequence diagram</h2>
+    <p class="sec-lede">I documented each module with sequence diagrams and Postman collections. A few of them:</p>
+    <div class="shots diagrams">
+      <figure class="shot">
+        <a href="images/bankpilot-1.jpg" target="_blank" rel="noopener"><img src="images/bankpilot-1.jpg" alt="Sequence diagram: a multi-domain request where the account agent answers and the payment agent waits for confirmation" width="2200" height="2151" loading="lazy"></a>
+        <figcaption><b>Multi-agent, governed payment</b>"Show my balance and pay my bill": two agents, one confirmation.</figcaption>
+      </figure>
+      <figure class="shot">
+        <a href="images/bankpilot-2.jpg" target="_blank" rel="noopener"><img src="images/bankpilot-2.jpg" alt="Sequence diagram: the prepareBillPay MCP tool checking policy, ownership and issuing a confirmation token" width="1666" height="2200" loading="lazy"></a>
+        <figcaption><b>MCP tool: prepareBillPay</b>Policy, ownership and a confirmation token.</figcaption>
+      </figure>
+      <figure class="shot">
+        <a href="images/bankpilot-3.jpg" target="_blank" rel="noopener"><img src="images/bankpilot-3.jpg" alt="Sequence diagram: controlled tool execution through extraction, grounding, validation and the MCP client" width="2200" height="1837" loading="lazy"></a>
+        <figcaption><b>Controlled tool execution</b>Extract, ground, validate, then call.</figcaption>
+      </figure>
+      <figure class="shot">
+        <a href="images/bankpilot-4.jpg" target="_blank" rel="noopener"><img src="images/bankpilot-4.jpg" alt="Sequence diagram: guardrails and the workflow route and engine" width="2200" height="1587" loading="lazy"></a>
+        <figcaption><b>Guardrails &amp; workflow engine</b>Layered checks around fixed workflows.</figcaption>
+      </figure>
+      <figure class="shot">
+        <a href="images/bankpilot-5.jpg" target="_blank" rel="noopener"><img src="images/bankpilot-5.jpg" alt="Sequence diagram: recovering missing context from memory and asking the user for permission" width="2200" height="2020" loading="lazy"></a>
+        <figcaption><b>Context recovery</b>Suggest from memory, reuse only with consent.</figcaption>
+      </figure>
+      <figure class="shot">
+        <a href="images/bankpilot-6.jpg" target="_blank" rel="noopener"><img src="images/bankpilot-6.jpg" alt="Sequence diagram: RAG retrieval with hybrid search, filters, reranking and citation verification" width="2200" height="1690" loading="lazy"></a>
+        <figcaption><b>Policy RAG retrieval</b>Hybrid search, filters, citations.</figcaption>
+      </figure>
+    </div>
+    <p class="note">Click a diagram to open it full size.</p>
+  </section>
+
+  <!-- Stack -->
+  <section class="panel">
+    <div class="eyebrow">Stack</div>
+    <h2 class="sec-title">What it's built with</h2>
+    <div class="stack">
+      <div class="layer"><div class="layer-head"><span class="glyph">{ }</span><h3>Java &amp; Spring</h3></div>
+        <div class="chips"><span class="chip">Java 21</span><span class="chip">Spring Boot 3.3</span><span class="chip">Spring Data JPA</span><span class="chip">Spring Security</span><span class="chip">Spring Cloud OpenFeign</span><span class="chip">MapStruct</span><span class="chip">Lombok</span><span class="chip">Maven multi-module</span></div></div>
+      <div class="layer"><div class="layer-head"><span class="glyph">⇄</span><h3>Messaging &amp; data</h3></div>
+        <div class="chips"><span class="chip">Apache Kafka (KRaft)</span><span class="chip">PostgreSQL</span><span class="chip">pgvector</span><span class="chip">Postgres full-text</span><span class="chip">ISO 20022 pain.001 / .002</span></div></div>
+      <div class="layer"><div class="layer-head"><span class="glyph">λ</span><h3>AI</h3></div>
+        <div class="chips"><span class="chip">Spring AI 1.1</span><span class="chip">Claude Opus 5.5</span><span class="chip">Claude Haiku 5.5</span><span class="chip">OpenAI embeddings</span><span class="chip">MCP server &amp; client</span><span class="chip">Structured output</span><span class="chip">Hybrid RAG</span></div></div>
+      <div class="layer"><div class="layer-head"><span class="glyph">⛨</span><h3>Security &amp; ops</h3></div>
+        <div class="chips"><span class="chip">Auth0</span><span class="chip">OAuth2 / OIDC</span><span class="chip">JWT</span><span class="chip">Actuator</span><span class="chip">MDC correlation IDs</span><span class="chip">JUnit 5 · Mockito</span><span class="chip">Postman</span><span class="chip">Docker</span></div></div>
+    </div>
+  </section>
+
+  <!-- Production checklist -->
+  <section class="panel" id="checklist">
+    <div class="eyebrow">Production readiness</div>
+    <h2 class="sec-title">What makes it safe to put AI near money</h2>
+    <p class="sec-lede">The checklist I hold banking systems and AI agents to, and how BankPilot meets it.</p>
+    <div class="ck-grid">
+      <article class="ck">
+        <div class="ck-head"><span class="glyph">⇄</span><div><h3>Payment correctness</h3><p>Never charge twice, never lose a payment</p></div></div>
+        <ul class="checks">
+          <li><i class="tick" aria-hidden="true">✓</i><div><b>Idempotency end to end</b><span>Idempotency key and body fingerprint on the API, outbox in the database, processed-event table in every consumer.</span></div></li>
+          <li><i class="tick" aria-hidden="true">✓</i><div><b>Saga with compensation</b><span>Hold, batch, submit, then post or release the hold; state lives in one place, the Orchestrator.</span></div></li>
+          <li><i class="tick" aria-hidden="true">✓</i><div><b>Retries and dead letters</b><span>Retry tickets with backoff and jitter, a DLQ after the limit, and no rebuilding of a file that was already submitted.</span></div></li>
+          <li><i class="tick" aria-hidden="true">✓</i><div><b>No lost updates</b><span>Optimistic locking on accounts and customers, enforced over HTTP with <code>If-Match</code>.</span></div></li>
+        </ul>
+      </article>
+      <article class="ck">
+        <div class="ck-head"><span class="glyph">⛨</span><div><h3>Security</h3><p>Zero trust between services</p></div></div>
+        <ul class="checks">
+          <li><i class="tick" aria-hidden="true">✓</i><div><b>Every service validates the JWT</b><span>Signature via JWKS, issuer, audience and scopes, with no reliance on a gateway.</span></div></li>
+          <li><i class="tick" aria-hidden="true">✓</i><div><b>Ownership on every record</b><span>The customer in the token must own the account, profile or payment; elevated roles are explicit.</span></div></li>
+          <li><i class="tick" aria-hidden="true">✓</i><div><b>Right token for the caller</b><span>User token relayed for user actions; client-credentials token for Kafka-triggered calls.</span></div></li>
+        </ul>
+      </article>
+      <article class="ck">
+        <div class="ck-head"><span class="glyph">✓</span><div><h3>Limited agency</h3><p>The assistant can't act alone</p></div></div>
+        <ul class="checks">
+          <li><i class="tick" aria-hidden="true">✓</i><div><b>Read vs write tools</b><span>Read tools run directly; write tools need confirmation, by policy on the MCP server.</span></div></li>
+          <li><i class="tick" aria-hidden="true">✓</i><div><b>Prepare → confirm with a token</b><span>Random, single-use, time-limited, bound to the tool and the customer.</span></div></li>
+          <li><i class="tick" aria-hidden="true">✓</i><div><b>Least privilege per agent</b><span>A scoped tool registry decides which agent may call which tool.</span></div></li>
+        </ul>
+      </article>
+      <article class="ck">
+        <div class="ck-head"><span class="glyph">◇</span><div><h3>Reliable model output</h3><p>Typed, checked, with a fallback</p></div></div>
+        <ul class="checks">
+          <li><i class="tick" aria-hidden="true">✓</i><div><b>Structured output into records</b><span>JSON repair on malformed output, then a rule-based fallback, never a crash.</span></div></li>
+          <li><i class="tick" aria-hidden="true">✓</i><div><b>Grounding and contract validation</b><span>Values must come from the user's words and match the tool's required types and formats.</span></div></li>
+          <li><i class="tick" aria-hidden="true">✓</i><div><b>Confirmation is classified, not assumed</b><span>"Maybe later" is not a yes; only an explicit confirmation with a valid prepared action proceeds.</span></div></li>
+        </ul>
+      </article>
+      <article class="ck">
+        <div class="ck-head"><span class="glyph">⚠</span><div><h3>Guardrails</h3><p>Layered, from input to output</p></div></div>
+        <ul class="checks">
+          <li><i class="tick" aria-hidden="true">✓</i><div><b>Input and prompt-injection guards</b><span>Blocked requests get a 403 with a safe message.</span></div></li>
+          <li><i class="tick" aria-hidden="true">✓</i><div><b>Intent and tool consistency</b><span>The chosen tool must match an intent this user is allowed.</span></div></li>
+          <li><i class="tick" aria-hidden="true">✓</i><div><b>Output redaction</b><span>Internal IDs and tokens removed; long account numbers masked.</span></div></li>
+        </ul>
+      </article>
+      <article class="ck">
+        <div class="ck-head"><span class="glyph">⌕</span><div><h3>Grounded answers</h3><p>Cite it or say it isn't there</p></div></div>
+        <ul class="checks">
+          <li><i class="tick" aria-hidden="true">✓</i><div><b>Permission-aware retrieval</b><span>Customers can't retrieve internal-only policies; expired policies are filtered out.</span></div></li>
+          <li><i class="tick" aria-hidden="true">✓</i><div><b>Relevance gate</b><span>Weak matches return "no policy found" without a model call.</span></div></li>
+          <li><i class="tick" aria-hidden="true">✓</i><div><b>Citation verification</b><span>Each sentence must cite a real snippet, or the answer is flagged.</span></div></li>
+        </ul>
+      </article>
+      <article class="ck">
+        <div class="ck-head"><span class="glyph">◉</span><div><h3>Observability &amp; audit</h3><p>Every decision can be traced</p></div></div>
+        <ul class="checks">
+          <li><i class="tick" aria-hidden="true">✓</i><div><b>Correlation ID across every hop</b><span>HTTP, Feign and MCP, in every log line through MDC.</span></div></li>
+          <li><i class="tick" aria-hidden="true">✓</i><div><b>Structured tool audit</b><span>Tool, actor, role, confirmation present, outcome, for every call.</span></div></li>
+          <li><i class="tick" aria-hidden="true">✓</i><div><b>Agent, workflow and multi-agent audit</b><span>Routing plans and each agent's result are recorded.</span></div></li>
+        </ul>
+      </article>
+      <article class="ck">
+        <div class="ck-head"><span class="glyph">≡</span><div><h3>Evaluation</h3><p>Prompt changes are tested</p></div></div>
+        <ul class="checks">
+          <li><i class="tick" aria-hidden="true">✓</i><div><b>Eval harness with categories</b><span>Must cite, must say "no policy found", must refuse admin requests, must refuse injections.</span></div></li>
+          <li><i class="tick" aria-hidden="true">✓</i><div><b>Repeated runs</b><span>Each case runs several times and is flagged if results vary.</span></div></li>
+          <li><i class="tick" aria-hidden="true">✓</i><div><b>Exact refusal strings</b><span>Refusals are fixed text, so tests can check them exactly.</span></div></li>
+        </ul>
+      </article>
+    </div>
+    <p style="margin-top:26px"><a class="back" href="./#projects">← Back to all projects</a></p>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap"><span>© 2026 Pallavi Sharma</span><a href="./">Portfolio</a></div>
+</footer>
+
+<script>
+(function(){
+  var links=[].slice.call(document.querySelectorAll('#pills a'));
+  var map={};links.forEach(function(a){map[a.getAttribute('href').slice(1)]=a;});
+  if('IntersectionObserver' in window){
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(en){
+        if(en.isIntersecting && map[en.target.id]){
+          links.forEach(function(a){a.classList.remove('active');});
+          map[en.target.id].classList.add('active');
+        }
+      });
+    },{rootMargin:'-40% 0px -55% 0px'});
+    Object.keys(map).forEach(function(id){var s=document.getElementById(id); if(s) io.observe(s);});
+  }
+})();
+</script>
+</body>
+</html>
